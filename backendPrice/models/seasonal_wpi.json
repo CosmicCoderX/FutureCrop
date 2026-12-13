@@ -1,0 +1,3663 @@
+{
+  "unit": "WPI index points",
+  "source": "Crop_Prediction-master",
+  "crops": {
+    "Arhar": {
+      "method": "last_value",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 114.9,
+          "estimate": 112.6,
+          "baseline": 112.6
+        },
+        {
+          "month": "2018-02",
+          "actual": 116.5,
+          "estimate": 112.6,
+          "baseline": 112.6
+        },
+        {
+          "month": "2018-03",
+          "actual": 116.6,
+          "estimate": 112.6,
+          "baseline": 112.6
+        },
+        {
+          "month": "2018-04",
+          "actual": 115.3,
+          "estimate": 112.6,
+          "baseline": 112.6
+        },
+        {
+          "month": "2018-05",
+          "actual": 115.9,
+          "estimate": 112.6,
+          "baseline": 112.6
+        },
+        {
+          "month": "2018-06",
+          "actual": 113.2,
+          "estimate": 112.6,
+          "baseline": 112.6
+        },
+        {
+          "month": "2018-07",
+          "actual": 111.2,
+          "estimate": 112.6,
+          "baseline": 112.6
+        },
+        {
+          "month": "2018-08",
+          "actual": 110.8,
+          "estimate": 112.6,
+          "baseline": 112.6
+        },
+        {
+          "month": "2018-09",
+          "actual": 110.8,
+          "estimate": 112.6,
+          "baseline": 112.6
+        },
+        {
+          "month": "2018-10",
+          "actual": 109.4,
+          "estimate": 112.6,
+          "baseline": 112.6
+        },
+        {
+          "month": "2018-11",
+          "actual": 114.0,
+          "estimate": 112.6,
+          "baseline": 112.6
+        },
+        {
+          "month": "2018-12",
+          "actual": 123.9,
+          "estimate": 112.6,
+          "baseline": 112.6
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 3.14,
+          "rmse": 4.12
+        },
+        "seasonal_naive": {
+          "mae": 8.97,
+          "rmse": 11.07
+        },
+        "seasonal_ridge": {
+          "mae": 59.5,
+          "rmse": 59.78
+        },
+        "decision_tree": {
+          "mae": 9.07,
+          "rmse": 11.16
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 123.9,
+          "baseline": 123.9
+        },
+        {
+          "month": "2019-02",
+          "estimate": 123.9,
+          "baseline": 123.9
+        },
+        {
+          "month": "2019-03",
+          "estimate": 123.9,
+          "baseline": 123.9
+        },
+        {
+          "month": "2019-04",
+          "estimate": 123.9,
+          "baseline": 123.9
+        },
+        {
+          "month": "2019-05",
+          "estimate": 123.9,
+          "baseline": 123.9
+        },
+        {
+          "month": "2019-06",
+          "estimate": 123.9,
+          "baseline": 123.9
+        },
+        {
+          "month": "2019-07",
+          "estimate": 123.9,
+          "baseline": 123.9
+        },
+        {
+          "month": "2019-08",
+          "estimate": 123.9,
+          "baseline": 123.9
+        },
+        {
+          "month": "2019-09",
+          "estimate": 123.9,
+          "baseline": 123.9
+        },
+        {
+          "month": "2019-10",
+          "estimate": 123.9,
+          "baseline": 123.9
+        },
+        {
+          "month": "2019-11",
+          "estimate": 123.9,
+          "baseline": 123.9
+        },
+        {
+          "month": "2019-12",
+          "estimate": 123.9,
+          "baseline": 123.9
+        }
+      ]
+    },
+    "Bajra": {
+      "method": "last_value",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 131.7,
+          "estimate": 133.9,
+          "baseline": 133.9
+        },
+        {
+          "month": "2018-02",
+          "actual": 127.9,
+          "estimate": 133.9,
+          "baseline": 133.9
+        },
+        {
+          "month": "2018-03",
+          "actual": 126.8,
+          "estimate": 133.9,
+          "baseline": 133.9
+        },
+        {
+          "month": "2018-04",
+          "actual": 127.0,
+          "estimate": 133.9,
+          "baseline": 133.9
+        },
+        {
+          "month": "2018-05",
+          "actual": 128.1,
+          "estimate": 133.9,
+          "baseline": 133.9
+        },
+        {
+          "month": "2018-06",
+          "actual": 129.5,
+          "estimate": 133.9,
+          "baseline": 133.9
+        },
+        {
+          "month": "2018-07",
+          "actual": 132.9,
+          "estimate": 133.9,
+          "baseline": 133.9
+        },
+        {
+          "month": "2018-08",
+          "actual": 138.2,
+          "estimate": 133.9,
+          "baseline": 133.9
+        },
+        {
+          "month": "2018-09",
+          "actual": 141.7,
+          "estimate": 133.9,
+          "baseline": 133.9
+        },
+        {
+          "month": "2018-10",
+          "actual": 148.6,
+          "estimate": 133.9,
+          "baseline": 133.9
+        },
+        {
+          "month": "2018-11",
+          "actual": 161.7,
+          "estimate": 133.9,
+          "baseline": 133.9
+        },
+        {
+          "month": "2018-12",
+          "actual": 165.1,
+          "estimate": 133.9,
+          "baseline": 133.9
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 9.93,
+          "rmse": 13.65
+        },
+        "seasonal_naive": {
+          "mae": 20.02,
+          "rmse": 21.95
+        },
+        "seasonal_ridge": {
+          "mae": 19.55,
+          "rmse": 21.38
+        },
+        "decision_tree": {
+          "mae": 20.13,
+          "rmse": 22.07
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 165.1,
+          "baseline": 165.1
+        },
+        {
+          "month": "2019-02",
+          "estimate": 165.1,
+          "baseline": 165.1
+        },
+        {
+          "month": "2019-03",
+          "estimate": 165.1,
+          "baseline": 165.1
+        },
+        {
+          "month": "2019-04",
+          "estimate": 165.1,
+          "baseline": 165.1
+        },
+        {
+          "month": "2019-05",
+          "estimate": 165.1,
+          "baseline": 165.1
+        },
+        {
+          "month": "2019-06",
+          "estimate": 165.1,
+          "baseline": 165.1
+        },
+        {
+          "month": "2019-07",
+          "estimate": 165.1,
+          "baseline": 165.1
+        },
+        {
+          "month": "2019-08",
+          "estimate": 165.1,
+          "baseline": 165.1
+        },
+        {
+          "month": "2019-09",
+          "estimate": 165.1,
+          "baseline": 165.1
+        },
+        {
+          "month": "2019-10",
+          "estimate": 165.1,
+          "baseline": 165.1
+        },
+        {
+          "month": "2019-11",
+          "estimate": 165.1,
+          "baseline": 165.1
+        },
+        {
+          "month": "2019-12",
+          "estimate": 165.1,
+          "baseline": 165.1
+        }
+      ]
+    },
+    "Barley": {
+      "method": "seasonal_ridge",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 141.6,
+          "estimate": 157.35,
+          "baseline": 142.9
+        },
+        {
+          "month": "2018-02",
+          "actual": 141.0,
+          "estimate": 157.97,
+          "baseline": 142.9
+        },
+        {
+          "month": "2018-03",
+          "actual": 140.8,
+          "estimate": 156.96,
+          "baseline": 142.9
+        },
+        {
+          "month": "2018-04",
+          "actual": 138.9,
+          "estimate": 154.87,
+          "baseline": 142.9
+        },
+        {
+          "month": "2018-05",
+          "actual": 139.8,
+          "estimate": 152.66,
+          "baseline": 142.9
+        },
+        {
+          "month": "2018-06",
+          "actual": 141.7,
+          "estimate": 152.43,
+          "baseline": 142.9
+        },
+        {
+          "month": "2018-07",
+          "actual": 141.0,
+          "estimate": 153.61,
+          "baseline": 142.9
+        },
+        {
+          "month": "2018-08",
+          "actual": 145.0,
+          "estimate": 154.1,
+          "baseline": 142.9
+        },
+        {
+          "month": "2018-09",
+          "actual": 146.7,
+          "estimate": 155.35,
+          "baseline": 142.9
+        },
+        {
+          "month": "2018-10",
+          "actual": 150.2,
+          "estimate": 157.42,
+          "baseline": 142.9
+        },
+        {
+          "month": "2018-11",
+          "actual": 153.5,
+          "estimate": 160.62,
+          "baseline": 142.9
+        },
+        {
+          "month": "2018-12",
+          "actual": 154.8,
+          "estimate": 163.89,
+          "baseline": 142.9
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 4.27,
+          "rmse": 5.53
+        },
+        "seasonal_naive": {
+          "mae": 9.69,
+          "rmse": 11.61
+        },
+        "seasonal_ridge": {
+          "mae": 11.85,
+          "rmse": 12.36
+        },
+        "decision_tree": {
+          "mae": 7.85,
+          "rmse": 10.05
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 159.15,
+          "baseline": 154.8
+        },
+        {
+          "month": "2019-02",
+          "estimate": 159.14,
+          "baseline": 154.8
+        },
+        {
+          "month": "2019-03",
+          "estimate": 157.78,
+          "baseline": 154.8
+        },
+        {
+          "month": "2019-04",
+          "estimate": 155.65,
+          "baseline": 154.8
+        },
+        {
+          "month": "2019-05",
+          "estimate": 153.65,
+          "baseline": 154.8
+        },
+        {
+          "month": "2019-06",
+          "estimate": 153.56,
+          "baseline": 154.8
+        },
+        {
+          "month": "2019-07",
+          "estimate": 154.91,
+          "baseline": 154.8
+        },
+        {
+          "month": "2019-08",
+          "estimate": 155.82,
+          "baseline": 154.8
+        },
+        {
+          "month": "2019-09",
+          "estimate": 157.39,
+          "baseline": 154.8
+        },
+        {
+          "month": "2019-10",
+          "estimate": 159.55,
+          "baseline": 154.8
+        },
+        {
+          "month": "2019-11",
+          "estimate": 162.42,
+          "baseline": 154.8
+        },
+        {
+          "month": "2019-12",
+          "estimate": 165.06,
+          "baseline": 154.8
+        }
+      ]
+    },
+    "Copra": {
+      "method": "last_value",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 215.5,
+          "estimate": 210.1,
+          "baseline": 210.1
+        },
+        {
+          "month": "2018-02",
+          "actual": 214.4,
+          "estimate": 210.1,
+          "baseline": 210.1
+        },
+        {
+          "month": "2018-03",
+          "actual": 209.4,
+          "estimate": 210.1,
+          "baseline": 210.1
+        },
+        {
+          "month": "2018-04",
+          "actual": 215.3,
+          "estimate": 210.1,
+          "baseline": 210.1
+        },
+        {
+          "month": "2018-05",
+          "actual": 226.1,
+          "estimate": 210.1,
+          "baseline": 210.1
+        },
+        {
+          "month": "2018-06",
+          "actual": 222.2,
+          "estimate": 210.1,
+          "baseline": 210.1
+        },
+        {
+          "month": "2018-07",
+          "actual": 218.1,
+          "estimate": 210.1,
+          "baseline": 210.1
+        },
+        {
+          "month": "2018-08",
+          "actual": 218.7,
+          "estimate": 210.1,
+          "baseline": 210.1
+        },
+        {
+          "month": "2018-09",
+          "actual": 212.2,
+          "estimate": 210.1,
+          "baseline": 210.1
+        },
+        {
+          "month": "2018-10",
+          "actual": 199.0,
+          "estimate": 210.1,
+          "baseline": 210.1
+        },
+        {
+          "month": "2018-11",
+          "actual": 191.2,
+          "estimate": 210.1,
+          "baseline": 210.1
+        },
+        {
+          "month": "2018-12",
+          "actual": 198.3,
+          "estimate": 210.1,
+          "baseline": 210.1
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 8.68,
+          "rmse": 10.16
+        },
+        "seasonal_naive": {
+          "mae": 56.27,
+          "rmse": 65.41
+        },
+        "seasonal_ridge": {
+          "mae": 42.28,
+          "rmse": 45.72
+        },
+        "decision_tree": {
+          "mae": 56.44,
+          "rmse": 65.63
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 198.3,
+          "baseline": 198.3
+        },
+        {
+          "month": "2019-02",
+          "estimate": 198.3,
+          "baseline": 198.3
+        },
+        {
+          "month": "2019-03",
+          "estimate": 198.3,
+          "baseline": 198.3
+        },
+        {
+          "month": "2019-04",
+          "estimate": 198.3,
+          "baseline": 198.3
+        },
+        {
+          "month": "2019-05",
+          "estimate": 198.3,
+          "baseline": 198.3
+        },
+        {
+          "month": "2019-06",
+          "estimate": 198.3,
+          "baseline": 198.3
+        },
+        {
+          "month": "2019-07",
+          "estimate": 198.3,
+          "baseline": 198.3
+        },
+        {
+          "month": "2019-08",
+          "estimate": 198.3,
+          "baseline": 198.3
+        },
+        {
+          "month": "2019-09",
+          "estimate": 198.3,
+          "baseline": 198.3
+        },
+        {
+          "month": "2019-10",
+          "estimate": 198.3,
+          "baseline": 198.3
+        },
+        {
+          "month": "2019-11",
+          "estimate": 198.3,
+          "baseline": 198.3
+        },
+        {
+          "month": "2019-12",
+          "estimate": 198.3,
+          "baseline": 198.3
+        }
+      ]
+    },
+    "Cotton": {
+      "method": "last_value",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 143.4,
+          "estimate": 144.8,
+          "baseline": 144.8
+        },
+        {
+          "month": "2018-02",
+          "actual": 141.9,
+          "estimate": 144.8,
+          "baseline": 144.8
+        },
+        {
+          "month": "2018-03",
+          "actual": 137.7,
+          "estimate": 144.8,
+          "baseline": 144.8
+        },
+        {
+          "month": "2018-04",
+          "actual": 134.4,
+          "estimate": 144.8,
+          "baseline": 144.8
+        },
+        {
+          "month": "2018-05",
+          "actual": 133.9,
+          "estimate": 144.8,
+          "baseline": 144.8
+        },
+        {
+          "month": "2018-06",
+          "actual": 136.6,
+          "estimate": 144.8,
+          "baseline": 144.8
+        },
+        {
+          "month": "2018-07",
+          "actual": 138.5,
+          "estimate": 144.8,
+          "baseline": 144.8
+        },
+        {
+          "month": "2018-08",
+          "actual": 140.3,
+          "estimate": 144.8,
+          "baseline": 144.8
+        },
+        {
+          "month": "2018-09",
+          "actual": 141.1,
+          "estimate": 144.8,
+          "baseline": 144.8
+        },
+        {
+          "month": "2018-10",
+          "actual": 141.8,
+          "estimate": 144.8,
+          "baseline": 144.8
+        },
+        {
+          "month": "2018-11",
+          "actual": 139.5,
+          "estimate": 144.8,
+          "baseline": 144.8
+        },
+        {
+          "month": "2018-12",
+          "actual": 140.2,
+          "estimate": 144.8,
+          "baseline": 144.8
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 5.69,
+          "rmse": 6.37
+        },
+        "seasonal_naive": {
+          "mae": 9.33,
+          "rmse": 11.56
+        },
+        "seasonal_ridge": {
+          "mae": 26.38,
+          "rmse": 27.14
+        },
+        "decision_tree": {
+          "mae": 9.17,
+          "rmse": 11.3
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 140.2,
+          "baseline": 140.2
+        },
+        {
+          "month": "2019-02",
+          "estimate": 140.2,
+          "baseline": 140.2
+        },
+        {
+          "month": "2019-03",
+          "estimate": 140.2,
+          "baseline": 140.2
+        },
+        {
+          "month": "2019-04",
+          "estimate": 140.2,
+          "baseline": 140.2
+        },
+        {
+          "month": "2019-05",
+          "estimate": 140.2,
+          "baseline": 140.2
+        },
+        {
+          "month": "2019-06",
+          "estimate": 140.2,
+          "baseline": 140.2
+        },
+        {
+          "month": "2019-07",
+          "estimate": 140.2,
+          "baseline": 140.2
+        },
+        {
+          "month": "2019-08",
+          "estimate": 140.2,
+          "baseline": 140.2
+        },
+        {
+          "month": "2019-09",
+          "estimate": 140.2,
+          "baseline": 140.2
+        },
+        {
+          "month": "2019-10",
+          "estimate": 140.2,
+          "baseline": 140.2
+        },
+        {
+          "month": "2019-11",
+          "estimate": 140.2,
+          "baseline": 140.2
+        },
+        {
+          "month": "2019-12",
+          "estimate": 140.2,
+          "baseline": 140.2
+        }
+      ]
+    },
+    "Gram": {
+      "method": "seasonal_ridge",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 140.8,
+          "estimate": 186.43,
+          "baseline": 152.9
+        },
+        {
+          "month": "2018-02",
+          "actual": 134.7,
+          "estimate": 184.15,
+          "baseline": 152.9
+        },
+        {
+          "month": "2018-03",
+          "actual": 130.3,
+          "estimate": 183.81,
+          "baseline": 152.9
+        },
+        {
+          "month": "2018-04",
+          "actual": 127.0,
+          "estimate": 185.95,
+          "baseline": 152.9
+        },
+        {
+          "month": "2018-05",
+          "actual": 124.3,
+          "estimate": 190.55,
+          "baseline": 152.9
+        },
+        {
+          "month": "2018-06",
+          "actual": 121.6,
+          "estimate": 197.36,
+          "baseline": 152.9
+        },
+        {
+          "month": "2018-07",
+          "actual": 128.3,
+          "estimate": 204.9,
+          "baseline": 152.9
+        },
+        {
+          "month": "2018-08",
+          "actual": 135.7,
+          "estimate": 210.99,
+          "baseline": 152.9
+        },
+        {
+          "month": "2018-09",
+          "actual": 132.5,
+          "estimate": 214.74,
+          "baseline": 152.9
+        },
+        {
+          "month": "2018-10",
+          "actual": 135.7,
+          "estimate": 215.56,
+          "baseline": 152.9
+        },
+        {
+          "month": "2018-11",
+          "actual": 140.8,
+          "estimate": 213.9,
+          "baseline": 152.9
+        },
+        {
+          "month": "2018-12",
+          "actual": 146.7,
+          "estimate": 210.6,
+          "baseline": 152.9
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 19.7,
+          "rmse": 20.93
+        },
+        "seasonal_naive": {
+          "mae": 49.33,
+          "rmse": 53.46
+        },
+        "seasonal_ridge": {
+          "mae": 66.71,
+          "rmse": 67.76
+        },
+        "decision_tree": {
+          "mae": 47.91,
+          "rmse": 51.93
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 168.88,
+          "baseline": 146.7
+        },
+        {
+          "month": "2019-02",
+          "estimate": 165.39,
+          "baseline": 146.7
+        },
+        {
+          "month": "2019-03",
+          "estimate": 163.28,
+          "baseline": 146.7
+        },
+        {
+          "month": "2019-04",
+          "estimate": 163.28,
+          "baseline": 146.7
+        },
+        {
+          "month": "2019-05",
+          "estimate": 165.67,
+          "baseline": 146.7
+        },
+        {
+          "month": "2019-06",
+          "estimate": 170.55,
+          "baseline": 146.7
+        },
+        {
+          "month": "2019-07",
+          "estimate": 176.72,
+          "baseline": 146.7
+        },
+        {
+          "month": "2019-08",
+          "estimate": 182.11,
+          "baseline": 146.7
+        },
+        {
+          "month": "2019-09",
+          "estimate": 185.87,
+          "baseline": 146.7
+        },
+        {
+          "month": "2019-10",
+          "estimate": 187.19,
+          "baseline": 146.7
+        },
+        {
+          "month": "2019-11",
+          "estimate": 186.12,
+          "baseline": 146.7
+        },
+        {
+          "month": "2019-12",
+          "estimate": 183.08,
+          "baseline": 146.7
+        }
+      ]
+    },
+    "Groundnut": {
+      "method": "last_value",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 113.4,
+          "estimate": 113.9,
+          "baseline": 113.9
+        },
+        {
+          "month": "2018-02",
+          "actual": 114.9,
+          "estimate": 113.9,
+          "baseline": 113.9
+        },
+        {
+          "month": "2018-03",
+          "actual": 114.3,
+          "estimate": 113.9,
+          "baseline": 113.9
+        },
+        {
+          "month": "2018-04",
+          "actual": 109.6,
+          "estimate": 113.9,
+          "baseline": 113.9
+        },
+        {
+          "month": "2018-05",
+          "actual": 107.5,
+          "estimate": 113.9,
+          "baseline": 113.9
+        },
+        {
+          "month": "2018-06",
+          "actual": 109.7,
+          "estimate": 113.9,
+          "baseline": 113.9
+        },
+        {
+          "month": "2018-07",
+          "actual": 112.4,
+          "estimate": 113.9,
+          "baseline": 113.9
+        },
+        {
+          "month": "2018-08",
+          "actual": 119.9,
+          "estimate": 113.9,
+          "baseline": 113.9
+        },
+        {
+          "month": "2018-09",
+          "actual": 118.2,
+          "estimate": 113.9,
+          "baseline": 113.9
+        },
+        {
+          "month": "2018-10",
+          "actual": 118.8,
+          "estimate": 113.9,
+          "baseline": 113.9
+        },
+        {
+          "month": "2018-11",
+          "actual": 125.3,
+          "estimate": 113.9,
+          "baseline": 113.9
+        },
+        {
+          "month": "2018-12",
+          "actual": 122.6,
+          "estimate": 113.9,
+          "baseline": 113.9
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 4.47,
+          "rmse": 5.51
+        },
+        "seasonal_naive": {
+          "mae": 15.22,
+          "rmse": 18.19
+        },
+        "seasonal_ridge": {
+          "mae": 18.65,
+          "rmse": 20.05
+        },
+        "decision_tree": {
+          "mae": 15.34,
+          "rmse": 18.33
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 122.6,
+          "baseline": 122.6
+        },
+        {
+          "month": "2019-02",
+          "estimate": 122.6,
+          "baseline": 122.6
+        },
+        {
+          "month": "2019-03",
+          "estimate": 122.6,
+          "baseline": 122.6
+        },
+        {
+          "month": "2019-04",
+          "estimate": 122.6,
+          "baseline": 122.6
+        },
+        {
+          "month": "2019-05",
+          "estimate": 122.6,
+          "baseline": 122.6
+        },
+        {
+          "month": "2019-06",
+          "estimate": 122.6,
+          "baseline": 122.6
+        },
+        {
+          "month": "2019-07",
+          "estimate": 122.6,
+          "baseline": 122.6
+        },
+        {
+          "month": "2019-08",
+          "estimate": 122.6,
+          "baseline": 122.6
+        },
+        {
+          "month": "2019-09",
+          "estimate": 122.6,
+          "baseline": 122.6
+        },
+        {
+          "month": "2019-10",
+          "estimate": 122.6,
+          "baseline": 122.6
+        },
+        {
+          "month": "2019-11",
+          "estimate": 122.6,
+          "baseline": 122.6
+        },
+        {
+          "month": "2019-12",
+          "estimate": 122.6,
+          "baseline": 122.6
+        }
+      ]
+    },
+    "Jowar": {
+      "method": "last_value",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 118.3,
+          "estimate": 121.3,
+          "baseline": 121.3
+        },
+        {
+          "month": "2018-02",
+          "actual": 115.9,
+          "estimate": 121.3,
+          "baseline": 121.3
+        },
+        {
+          "month": "2018-03",
+          "actual": 118.1,
+          "estimate": 121.3,
+          "baseline": 121.3
+        },
+        {
+          "month": "2018-04",
+          "actual": 118.0,
+          "estimate": 121.3,
+          "baseline": 121.3
+        },
+        {
+          "month": "2018-05",
+          "actual": 117.0,
+          "estimate": 121.3,
+          "baseline": 121.3
+        },
+        {
+          "month": "2018-06",
+          "actual": 119.3,
+          "estimate": 121.3,
+          "baseline": 121.3
+        },
+        {
+          "month": "2018-07",
+          "actual": 119.6,
+          "estimate": 121.3,
+          "baseline": 121.3
+        },
+        {
+          "month": "2018-08",
+          "actual": 121.9,
+          "estimate": 121.3,
+          "baseline": 121.3
+        },
+        {
+          "month": "2018-09",
+          "actual": 121.4,
+          "estimate": 121.3,
+          "baseline": 121.3
+        },
+        {
+          "month": "2018-10",
+          "actual": 125.8,
+          "estimate": 121.3,
+          "baseline": 121.3
+        },
+        {
+          "month": "2018-11",
+          "actual": 137.7,
+          "estimate": 121.3,
+          "baseline": 121.3
+        },
+        {
+          "month": "2018-12",
+          "actual": 142.3,
+          "estimate": 121.3,
+          "baseline": 121.3
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 5.46,
+          "rmse": 8.24
+        },
+        "seasonal_naive": {
+          "mae": 11.62,
+          "rmse": 13.26
+        },
+        "seasonal_ridge": {
+          "mae": 13.42,
+          "rmse": 14.5
+        },
+        "decision_tree": {
+          "mae": 11.62,
+          "rmse": 13.26
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 142.3,
+          "baseline": 142.3
+        },
+        {
+          "month": "2019-02",
+          "estimate": 142.3,
+          "baseline": 142.3
+        },
+        {
+          "month": "2019-03",
+          "estimate": 142.3,
+          "baseline": 142.3
+        },
+        {
+          "month": "2019-04",
+          "estimate": 142.3,
+          "baseline": 142.3
+        },
+        {
+          "month": "2019-05",
+          "estimate": 142.3,
+          "baseline": 142.3
+        },
+        {
+          "month": "2019-06",
+          "estimate": 142.3,
+          "baseline": 142.3
+        },
+        {
+          "month": "2019-07",
+          "estimate": 142.3,
+          "baseline": 142.3
+        },
+        {
+          "month": "2019-08",
+          "estimate": 142.3,
+          "baseline": 142.3
+        },
+        {
+          "month": "2019-09",
+          "estimate": 142.3,
+          "baseline": 142.3
+        },
+        {
+          "month": "2019-10",
+          "estimate": 142.3,
+          "baseline": 142.3
+        },
+        {
+          "month": "2019-11",
+          "estimate": 142.3,
+          "baseline": 142.3
+        },
+        {
+          "month": "2019-12",
+          "estimate": 142.3,
+          "baseline": 142.3
+        }
+      ]
+    },
+    "Jute": {
+      "method": "last_value",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 159.5,
+          "estimate": 154.4,
+          "baseline": 154.4
+        },
+        {
+          "month": "2018-02",
+          "actual": 166.8,
+          "estimate": 154.4,
+          "baseline": 154.4
+        },
+        {
+          "month": "2018-03",
+          "actual": 165.8,
+          "estimate": 154.4,
+          "baseline": 154.4
+        },
+        {
+          "month": "2018-04",
+          "actual": 166.1,
+          "estimate": 154.4,
+          "baseline": 154.4
+        },
+        {
+          "month": "2018-05",
+          "actual": 166.3,
+          "estimate": 154.4,
+          "baseline": 154.4
+        },
+        {
+          "month": "2018-06",
+          "actual": 166.9,
+          "estimate": 154.4,
+          "baseline": 154.4
+        },
+        {
+          "month": "2018-07",
+          "actual": 170.2,
+          "estimate": 154.4,
+          "baseline": 154.4
+        },
+        {
+          "month": "2018-08",
+          "actual": 172.7,
+          "estimate": 154.4,
+          "baseline": 154.4
+        },
+        {
+          "month": "2018-09",
+          "actual": 181.7,
+          "estimate": 154.4,
+          "baseline": 154.4
+        },
+        {
+          "month": "2018-10",
+          "actual": 182.8,
+          "estimate": 154.4,
+          "baseline": 154.4
+        },
+        {
+          "month": "2018-11",
+          "actual": 184.8,
+          "estimate": 154.4,
+          "baseline": 154.4
+        },
+        {
+          "month": "2018-12",
+          "actual": 189.3,
+          "estimate": 154.4,
+          "baseline": 154.4
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 18.34,
+          "rmse": 20.46
+        },
+        "seasonal_naive": {
+          "mae": 19.19,
+          "rmse": 22.13
+        },
+        "seasonal_ridge": {
+          "mae": 46.44,
+          "rmse": 47.02
+        },
+        "decision_tree": {
+          "mae": 19.0,
+          "rmse": 21.93
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 189.3,
+          "baseline": 189.3
+        },
+        {
+          "month": "2019-02",
+          "estimate": 189.3,
+          "baseline": 189.3
+        },
+        {
+          "month": "2019-03",
+          "estimate": 189.3,
+          "baseline": 189.3
+        },
+        {
+          "month": "2019-04",
+          "estimate": 189.3,
+          "baseline": 189.3
+        },
+        {
+          "month": "2019-05",
+          "estimate": 189.3,
+          "baseline": 189.3
+        },
+        {
+          "month": "2019-06",
+          "estimate": 189.3,
+          "baseline": 189.3
+        },
+        {
+          "month": "2019-07",
+          "estimate": 189.3,
+          "baseline": 189.3
+        },
+        {
+          "month": "2019-08",
+          "estimate": 189.3,
+          "baseline": 189.3
+        },
+        {
+          "month": "2019-09",
+          "estimate": 189.3,
+          "baseline": 189.3
+        },
+        {
+          "month": "2019-10",
+          "estimate": 189.3,
+          "baseline": 189.3
+        },
+        {
+          "month": "2019-11",
+          "estimate": 189.3,
+          "baseline": 189.3
+        },
+        {
+          "month": "2019-12",
+          "estimate": 189.3,
+          "baseline": 189.3
+        }
+      ]
+    },
+    "Maize": {
+      "method": "last_value",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 116.4,
+          "estimate": 117.9,
+          "baseline": 117.9
+        },
+        {
+          "month": "2018-02",
+          "actual": 117.3,
+          "estimate": 117.9,
+          "baseline": 117.9
+        },
+        {
+          "month": "2018-03",
+          "actual": 117.3,
+          "estimate": 117.9,
+          "baseline": 117.9
+        },
+        {
+          "month": "2018-04",
+          "actual": 118.0,
+          "estimate": 117.9,
+          "baseline": 117.9
+        },
+        {
+          "month": "2018-05",
+          "actual": 117.6,
+          "estimate": 117.9,
+          "baseline": 117.9
+        },
+        {
+          "month": "2018-06",
+          "actual": 121.5,
+          "estimate": 117.9,
+          "baseline": 117.9
+        },
+        {
+          "month": "2018-07",
+          "actual": 121.6,
+          "estimate": 117.9,
+          "baseline": 117.9
+        },
+        {
+          "month": "2018-08",
+          "actual": 123.2,
+          "estimate": 117.9,
+          "baseline": 117.9
+        },
+        {
+          "month": "2018-09",
+          "actual": 125.7,
+          "estimate": 117.9,
+          "baseline": 117.9
+        },
+        {
+          "month": "2018-10",
+          "actual": 129.3,
+          "estimate": 117.9,
+          "baseline": 117.9
+        },
+        {
+          "month": "2018-11",
+          "actual": 131.9,
+          "estimate": 117.9,
+          "baseline": 117.9
+        },
+        {
+          "month": "2018-12",
+          "actual": 139.2,
+          "estimate": 117.9,
+          "baseline": 117.9
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 5.85,
+          "rmse": 8.65
+        },
+        "seasonal_naive": {
+          "mae": 12.67,
+          "rmse": 14.2
+        },
+        "seasonal_ridge": {
+          "mae": 12.83,
+          "rmse": 14.14
+        },
+        "decision_tree": {
+          "mae": 12.67,
+          "rmse": 14.2
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 139.2,
+          "baseline": 139.2
+        },
+        {
+          "month": "2019-02",
+          "estimate": 139.2,
+          "baseline": 139.2
+        },
+        {
+          "month": "2019-03",
+          "estimate": 139.2,
+          "baseline": 139.2
+        },
+        {
+          "month": "2019-04",
+          "estimate": 139.2,
+          "baseline": 139.2
+        },
+        {
+          "month": "2019-05",
+          "estimate": 139.2,
+          "baseline": 139.2
+        },
+        {
+          "month": "2019-06",
+          "estimate": 139.2,
+          "baseline": 139.2
+        },
+        {
+          "month": "2019-07",
+          "estimate": 139.2,
+          "baseline": 139.2
+        },
+        {
+          "month": "2019-08",
+          "estimate": 139.2,
+          "baseline": 139.2
+        },
+        {
+          "month": "2019-09",
+          "estimate": 139.2,
+          "baseline": 139.2
+        },
+        {
+          "month": "2019-10",
+          "estimate": 139.2,
+          "baseline": 139.2
+        },
+        {
+          "month": "2019-11",
+          "estimate": 139.2,
+          "baseline": 139.2
+        },
+        {
+          "month": "2019-12",
+          "estimate": 139.2,
+          "baseline": 139.2
+        }
+      ]
+    },
+    "Masoor": {
+      "method": "last_value",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 126.7,
+          "estimate": 130.3,
+          "baseline": 130.3
+        },
+        {
+          "month": "2018-02",
+          "actual": 122.1,
+          "estimate": 130.3,
+          "baseline": 130.3
+        },
+        {
+          "month": "2018-03",
+          "actual": 120.6,
+          "estimate": 130.3,
+          "baseline": 130.3
+        },
+        {
+          "month": "2018-04",
+          "actual": 120.8,
+          "estimate": 130.3,
+          "baseline": 130.3
+        },
+        {
+          "month": "2018-05",
+          "actual": 120.7,
+          "estimate": 130.3,
+          "baseline": 130.3
+        },
+        {
+          "month": "2018-06",
+          "actual": 117.8,
+          "estimate": 130.3,
+          "baseline": 130.3
+        },
+        {
+          "month": "2018-07",
+          "actual": 117.9,
+          "estimate": 130.3,
+          "baseline": 130.3
+        },
+        {
+          "month": "2018-08",
+          "actual": 121.0,
+          "estimate": 130.3,
+          "baseline": 130.3
+        },
+        {
+          "month": "2018-09",
+          "actual": 121.8,
+          "estimate": 130.3,
+          "baseline": 130.3
+        },
+        {
+          "month": "2018-10",
+          "actual": 121.7,
+          "estimate": 130.3,
+          "baseline": 130.3
+        },
+        {
+          "month": "2018-11",
+          "actual": 121.2,
+          "estimate": 130.3,
+          "baseline": 130.3
+        },
+        {
+          "month": "2018-12",
+          "actual": 124.6,
+          "estimate": 130.3,
+          "baseline": 130.3
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 8.89,
+          "rmse": 9.2
+        },
+        "seasonal_naive": {
+          "mae": 22.46,
+          "rmse": 24.65
+        },
+        "seasonal_ridge": {
+          "mae": 65.24,
+          "rmse": 65.39
+        },
+        "decision_tree": {
+          "mae": 22.57,
+          "rmse": 24.8
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 124.6,
+          "baseline": 124.6
+        },
+        {
+          "month": "2019-02",
+          "estimate": 124.6,
+          "baseline": 124.6
+        },
+        {
+          "month": "2019-03",
+          "estimate": 124.6,
+          "baseline": 124.6
+        },
+        {
+          "month": "2019-04",
+          "estimate": 124.6,
+          "baseline": 124.6
+        },
+        {
+          "month": "2019-05",
+          "estimate": 124.6,
+          "baseline": 124.6
+        },
+        {
+          "month": "2019-06",
+          "estimate": 124.6,
+          "baseline": 124.6
+        },
+        {
+          "month": "2019-07",
+          "estimate": 124.6,
+          "baseline": 124.6
+        },
+        {
+          "month": "2019-08",
+          "estimate": 124.6,
+          "baseline": 124.6
+        },
+        {
+          "month": "2019-09",
+          "estimate": 124.6,
+          "baseline": 124.6
+        },
+        {
+          "month": "2019-10",
+          "estimate": 124.6,
+          "baseline": 124.6
+        },
+        {
+          "month": "2019-11",
+          "estimate": 124.6,
+          "baseline": 124.6
+        },
+        {
+          "month": "2019-12",
+          "estimate": 124.6,
+          "baseline": 124.6
+        }
+      ]
+    },
+    "Moong": {
+      "method": "last_value",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 112.2,
+          "estimate": 110.7,
+          "baseline": 110.7
+        },
+        {
+          "month": "2018-02",
+          "actual": 113.0,
+          "estimate": 110.7,
+          "baseline": 110.7
+        },
+        {
+          "month": "2018-03",
+          "actual": 114.1,
+          "estimate": 110.7,
+          "baseline": 110.7
+        },
+        {
+          "month": "2018-04",
+          "actual": 111.5,
+          "estimate": 110.7,
+          "baseline": 110.7
+        },
+        {
+          "month": "2018-05",
+          "actual": 113.0,
+          "estimate": 110.7,
+          "baseline": 110.7
+        },
+        {
+          "month": "2018-06",
+          "actual": 112.4,
+          "estimate": 110.7,
+          "baseline": 110.7
+        },
+        {
+          "month": "2018-07",
+          "actual": 115.0,
+          "estimate": 110.7,
+          "baseline": 110.7
+        },
+        {
+          "month": "2018-08",
+          "actual": 118.9,
+          "estimate": 110.7,
+          "baseline": 110.7
+        },
+        {
+          "month": "2018-09",
+          "actual": 119.8,
+          "estimate": 110.7,
+          "baseline": 110.7
+        },
+        {
+          "month": "2018-10",
+          "actual": 118.1,
+          "estimate": 110.7,
+          "baseline": 110.7
+        },
+        {
+          "month": "2018-11",
+          "actual": 121.6,
+          "estimate": 110.7,
+          "baseline": 110.7
+        },
+        {
+          "month": "2018-12",
+          "actual": 123.0,
+          "estimate": 110.7,
+          "baseline": 110.7
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 5.35,
+          "rmse": 6.59
+        },
+        "seasonal_naive": {
+          "mae": 6.62,
+          "rmse": 7.39
+        },
+        "seasonal_ridge": {
+          "mae": 28.69,
+          "rmse": 28.92
+        },
+        "decision_tree": {
+          "mae": 6.94,
+          "rmse": 7.57
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 123.0,
+          "baseline": 123.0
+        },
+        {
+          "month": "2019-02",
+          "estimate": 123.0,
+          "baseline": 123.0
+        },
+        {
+          "month": "2019-03",
+          "estimate": 123.0,
+          "baseline": 123.0
+        },
+        {
+          "month": "2019-04",
+          "estimate": 123.0,
+          "baseline": 123.0
+        },
+        {
+          "month": "2019-05",
+          "estimate": 123.0,
+          "baseline": 123.0
+        },
+        {
+          "month": "2019-06",
+          "estimate": 123.0,
+          "baseline": 123.0
+        },
+        {
+          "month": "2019-07",
+          "estimate": 123.0,
+          "baseline": 123.0
+        },
+        {
+          "month": "2019-08",
+          "estimate": 123.0,
+          "baseline": 123.0
+        },
+        {
+          "month": "2019-09",
+          "estimate": 123.0,
+          "baseline": 123.0
+        },
+        {
+          "month": "2019-10",
+          "estimate": 123.0,
+          "baseline": 123.0
+        },
+        {
+          "month": "2019-11",
+          "estimate": 123.0,
+          "baseline": 123.0
+        },
+        {
+          "month": "2019-12",
+          "estimate": 123.0,
+          "baseline": 123.0
+        }
+      ]
+    },
+    "Niger": {
+      "method": "last_value",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 200.8,
+          "estimate": 203.0,
+          "baseline": 203.0
+        },
+        {
+          "month": "2018-02",
+          "actual": 190.2,
+          "estimate": 203.0,
+          "baseline": 203.0
+        },
+        {
+          "month": "2018-03",
+          "actual": 179.4,
+          "estimate": 203.0,
+          "baseline": 203.0
+        },
+        {
+          "month": "2018-04",
+          "actual": 169.5,
+          "estimate": 203.0,
+          "baseline": 203.0
+        },
+        {
+          "month": "2018-05",
+          "actual": 153.7,
+          "estimate": 203.0,
+          "baseline": 203.0
+        },
+        {
+          "month": "2018-06",
+          "actual": 141.7,
+          "estimate": 203.0,
+          "baseline": 203.0
+        },
+        {
+          "month": "2018-07",
+          "actual": 132.8,
+          "estimate": 203.0,
+          "baseline": 203.0
+        },
+        {
+          "month": "2018-08",
+          "actual": 130.9,
+          "estimate": 203.0,
+          "baseline": 203.0
+        },
+        {
+          "month": "2018-09",
+          "actual": 139.7,
+          "estimate": 203.0,
+          "baseline": 203.0
+        },
+        {
+          "month": "2018-10",
+          "actual": 140.8,
+          "estimate": 203.0,
+          "baseline": 203.0
+        },
+        {
+          "month": "2018-11",
+          "actual": 141.1,
+          "estimate": 203.0,
+          "baseline": 203.0
+        },
+        {
+          "month": "2018-12",
+          "actual": 141.1,
+          "estimate": 203.0,
+          "baseline": 203.0
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 47.86,
+          "rmse": 52.99
+        },
+        "seasonal_naive": {
+          "mae": 49.12,
+          "rmse": 54.8
+        },
+        "seasonal_ridge": {
+          "mae": 105.11,
+          "rmse": 110.83
+        },
+        "decision_tree": {
+          "mae": 49.06,
+          "rmse": 54.77
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 141.1,
+          "baseline": 141.1
+        },
+        {
+          "month": "2019-02",
+          "estimate": 141.1,
+          "baseline": 141.1
+        },
+        {
+          "month": "2019-03",
+          "estimate": 141.1,
+          "baseline": 141.1
+        },
+        {
+          "month": "2019-04",
+          "estimate": 141.1,
+          "baseline": 141.1
+        },
+        {
+          "month": "2019-05",
+          "estimate": 141.1,
+          "baseline": 141.1
+        },
+        {
+          "month": "2019-06",
+          "estimate": 141.1,
+          "baseline": 141.1
+        },
+        {
+          "month": "2019-07",
+          "estimate": 141.1,
+          "baseline": 141.1
+        },
+        {
+          "month": "2019-08",
+          "estimate": 141.1,
+          "baseline": 141.1
+        },
+        {
+          "month": "2019-09",
+          "estimate": 141.1,
+          "baseline": 141.1
+        },
+        {
+          "month": "2019-10",
+          "estimate": 141.1,
+          "baseline": 141.1
+        },
+        {
+          "month": "2019-11",
+          "estimate": 141.1,
+          "baseline": 141.1
+        },
+        {
+          "month": "2019-12",
+          "estimate": 141.1,
+          "baseline": 141.1
+        }
+      ]
+    },
+    "Paddy": {
+      "method": "last_value",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 150.4,
+          "estimate": 148.8,
+          "baseline": 148.8
+        },
+        {
+          "month": "2018-02",
+          "actual": 151.4,
+          "estimate": 148.8,
+          "baseline": 148.8
+        },
+        {
+          "month": "2018-03",
+          "actual": 152.6,
+          "estimate": 148.8,
+          "baseline": 148.8
+        },
+        {
+          "month": "2018-04",
+          "actual": 153.3,
+          "estimate": 148.8,
+          "baseline": 148.8
+        },
+        {
+          "month": "2018-05",
+          "actual": 154.2,
+          "estimate": 148.8,
+          "baseline": 148.8
+        },
+        {
+          "month": "2018-06",
+          "actual": 153.9,
+          "estimate": 148.8,
+          "baseline": 148.8
+        },
+        {
+          "month": "2018-07",
+          "actual": 155.0,
+          "estimate": 148.8,
+          "baseline": 148.8
+        },
+        {
+          "month": "2018-08",
+          "actual": 155.6,
+          "estimate": 148.8,
+          "baseline": 148.8
+        },
+        {
+          "month": "2018-09",
+          "actual": 155.7,
+          "estimate": 148.8,
+          "baseline": 148.8
+        },
+        {
+          "month": "2018-10",
+          "actual": 155.7,
+          "estimate": 148.8,
+          "baseline": 148.8
+        },
+        {
+          "month": "2018-11",
+          "actual": 155.5,
+          "estimate": 148.8,
+          "baseline": 148.8
+        },
+        {
+          "month": "2018-12",
+          "actual": 154.7,
+          "estimate": 148.8,
+          "baseline": 148.8
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 5.2,
+          "rmse": 5.47
+        },
+        "seasonal_naive": {
+          "mae": 6.01,
+          "rmse": 6.04
+        },
+        "seasonal_ridge": {
+          "mae": 2.96,
+          "rmse": 3.51
+        },
+        "decision_tree": {
+          "mae": 6.02,
+          "rmse": 6.05
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 154.7,
+          "baseline": 154.7
+        },
+        {
+          "month": "2019-02",
+          "estimate": 154.7,
+          "baseline": 154.7
+        },
+        {
+          "month": "2019-03",
+          "estimate": 154.7,
+          "baseline": 154.7
+        },
+        {
+          "month": "2019-04",
+          "estimate": 154.7,
+          "baseline": 154.7
+        },
+        {
+          "month": "2019-05",
+          "estimate": 154.7,
+          "baseline": 154.7
+        },
+        {
+          "month": "2019-06",
+          "estimate": 154.7,
+          "baseline": 154.7
+        },
+        {
+          "month": "2019-07",
+          "estimate": 154.7,
+          "baseline": 154.7
+        },
+        {
+          "month": "2019-08",
+          "estimate": 154.7,
+          "baseline": 154.7
+        },
+        {
+          "month": "2019-09",
+          "estimate": 154.7,
+          "baseline": 154.7
+        },
+        {
+          "month": "2019-10",
+          "estimate": 154.7,
+          "baseline": 154.7
+        },
+        {
+          "month": "2019-11",
+          "estimate": 154.7,
+          "baseline": 154.7
+        },
+        {
+          "month": "2019-12",
+          "estimate": 154.7,
+          "baseline": 154.7
+        }
+      ]
+    },
+    "Ragi": {
+      "method": "last_value",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 207.9,
+          "estimate": 217.6,
+          "baseline": 217.6
+        },
+        {
+          "month": "2018-02",
+          "actual": 214.9,
+          "estimate": 217.6,
+          "baseline": 217.6
+        },
+        {
+          "month": "2018-03",
+          "actual": 220.8,
+          "estimate": 217.6,
+          "baseline": 217.6
+        },
+        {
+          "month": "2018-04",
+          "actual": 213.5,
+          "estimate": 217.6,
+          "baseline": 217.6
+        },
+        {
+          "month": "2018-05",
+          "actual": 211.2,
+          "estimate": 217.6,
+          "baseline": 217.6
+        },
+        {
+          "month": "2018-06",
+          "actual": 208.3,
+          "estimate": 217.6,
+          "baseline": 217.6
+        },
+        {
+          "month": "2018-07",
+          "actual": 206.6,
+          "estimate": 217.6,
+          "baseline": 217.6
+        },
+        {
+          "month": "2018-08",
+          "actual": 216.2,
+          "estimate": 217.6,
+          "baseline": 217.6
+        },
+        {
+          "month": "2018-09",
+          "actual": 213.0,
+          "estimate": 217.6,
+          "baseline": 217.6
+        },
+        {
+          "month": "2018-10",
+          "actual": 214.1,
+          "estimate": 217.6,
+          "baseline": 217.6
+        },
+        {
+          "month": "2018-11",
+          "actual": 211.4,
+          "estimate": 217.6,
+          "baseline": 217.6
+        },
+        {
+          "month": "2018-12",
+          "actual": 212.9,
+          "estimate": 217.6,
+          "baseline": 217.6
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 5.57,
+          "rmse": 6.28
+        },
+        "seasonal_naive": {
+          "mae": 29.83,
+          "rmse": 32.45
+        },
+        "seasonal_ridge": {
+          "mae": 21.6,
+          "rmse": 22.52
+        },
+        "decision_tree": {
+          "mae": 30.66,
+          "rmse": 33.35
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 212.9,
+          "baseline": 212.9
+        },
+        {
+          "month": "2019-02",
+          "estimate": 212.9,
+          "baseline": 212.9
+        },
+        {
+          "month": "2019-03",
+          "estimate": 212.9,
+          "baseline": 212.9
+        },
+        {
+          "month": "2019-04",
+          "estimate": 212.9,
+          "baseline": 212.9
+        },
+        {
+          "month": "2019-05",
+          "estimate": 212.9,
+          "baseline": 212.9
+        },
+        {
+          "month": "2019-06",
+          "estimate": 212.9,
+          "baseline": 212.9
+        },
+        {
+          "month": "2019-07",
+          "estimate": 212.9,
+          "baseline": 212.9
+        },
+        {
+          "month": "2019-08",
+          "estimate": 212.9,
+          "baseline": 212.9
+        },
+        {
+          "month": "2019-09",
+          "estimate": 212.9,
+          "baseline": 212.9
+        },
+        {
+          "month": "2019-10",
+          "estimate": 212.9,
+          "baseline": 212.9
+        },
+        {
+          "month": "2019-11",
+          "estimate": 212.9,
+          "baseline": 212.9
+        },
+        {
+          "month": "2019-12",
+          "estimate": 212.9,
+          "baseline": 212.9
+        }
+      ]
+    },
+    "Rape": {
+      "method": "seasonal_naive",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 137.6,
+          "estimate": 147.7,
+          "baseline": 138.2
+        },
+        {
+          "month": "2018-02",
+          "actual": 136.8,
+          "estimate": 143.4,
+          "baseline": 138.2
+        },
+        {
+          "month": "2018-03",
+          "actual": 136.1,
+          "estimate": 135.3,
+          "baseline": 138.2
+        },
+        {
+          "month": "2018-04",
+          "actual": 136.8,
+          "estimate": 130.6,
+          "baseline": 138.2
+        },
+        {
+          "month": "2018-05",
+          "actual": 136.9,
+          "estimate": 130.7,
+          "baseline": 138.2
+        },
+        {
+          "month": "2018-06",
+          "actual": 137.4,
+          "estimate": 129.9,
+          "baseline": 138.2
+        },
+        {
+          "month": "2018-07",
+          "actual": 140.8,
+          "estimate": 131.0,
+          "baseline": 138.2
+        },
+        {
+          "month": "2018-08",
+          "actual": 143.8,
+          "estimate": 133.3,
+          "baseline": 138.2
+        },
+        {
+          "month": "2018-09",
+          "actual": 145.6,
+          "estimate": 134.6,
+          "baseline": 138.2
+        },
+        {
+          "month": "2018-10",
+          "actual": 145.8,
+          "estimate": 134.2,
+          "baseline": 138.2
+        },
+        {
+          "month": "2018-11",
+          "actual": 146.6,
+          "estimate": 135.6,
+          "baseline": 138.2
+        },
+        {
+          "month": "2018-12",
+          "actual": 145.7,
+          "estimate": 138.2,
+          "baseline": 138.2
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 3.89,
+          "rmse": 4.9
+        },
+        "seasonal_naive": {
+          "mae": 8.23,
+          "rmse": 8.75
+        },
+        "seasonal_ridge": {
+          "mae": 5.95,
+          "rmse": 6.2
+        },
+        "decision_tree": {
+          "mae": 7.81,
+          "rmse": 8.55
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 137.6,
+          "baseline": 145.7
+        },
+        {
+          "month": "2019-02",
+          "estimate": 136.8,
+          "baseline": 145.7
+        },
+        {
+          "month": "2019-03",
+          "estimate": 136.1,
+          "baseline": 145.7
+        },
+        {
+          "month": "2019-04",
+          "estimate": 136.8,
+          "baseline": 145.7
+        },
+        {
+          "month": "2019-05",
+          "estimate": 136.9,
+          "baseline": 145.7
+        },
+        {
+          "month": "2019-06",
+          "estimate": 137.4,
+          "baseline": 145.7
+        },
+        {
+          "month": "2019-07",
+          "estimate": 140.8,
+          "baseline": 145.7
+        },
+        {
+          "month": "2019-08",
+          "estimate": 143.8,
+          "baseline": 145.7
+        },
+        {
+          "month": "2019-09",
+          "estimate": 145.6,
+          "baseline": 145.7
+        },
+        {
+          "month": "2019-10",
+          "estimate": 145.8,
+          "baseline": 145.7
+        },
+        {
+          "month": "2019-11",
+          "estimate": 146.6,
+          "baseline": 145.7
+        },
+        {
+          "month": "2019-12",
+          "estimate": 145.7,
+          "baseline": 145.7
+        }
+      ]
+    },
+    "Safflower": {
+      "method": "last_value",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 138.8,
+          "estimate": 133.2,
+          "baseline": 133.2
+        },
+        {
+          "month": "2018-02",
+          "actual": 139.2,
+          "estimate": 133.2,
+          "baseline": 133.2
+        },
+        {
+          "month": "2018-03",
+          "actual": 139.0,
+          "estimate": 133.2,
+          "baseline": 133.2
+        },
+        {
+          "month": "2018-04",
+          "actual": 137.8,
+          "estimate": 133.2,
+          "baseline": 133.2
+        },
+        {
+          "month": "2018-05",
+          "actual": 134.6,
+          "estimate": 133.2,
+          "baseline": 133.2
+        },
+        {
+          "month": "2018-06",
+          "actual": 137.8,
+          "estimate": 133.2,
+          "baseline": 133.2
+        },
+        {
+          "month": "2018-07",
+          "actual": 134.8,
+          "estimate": 133.2,
+          "baseline": 133.2
+        },
+        {
+          "month": "2018-08",
+          "actual": 136.0,
+          "estimate": 133.2,
+          "baseline": 133.2
+        },
+        {
+          "month": "2018-09",
+          "actual": 139.3,
+          "estimate": 133.2,
+          "baseline": 133.2
+        },
+        {
+          "month": "2018-10",
+          "actual": 143.5,
+          "estimate": 133.2,
+          "baseline": 133.2
+        },
+        {
+          "month": "2018-11",
+          "actual": 150.5,
+          "estimate": 133.2,
+          "baseline": 133.2
+        },
+        {
+          "month": "2018-12",
+          "actual": 155.5,
+          "estimate": 133.2,
+          "baseline": 133.2
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 7.37,
+          "rmse": 9.55
+        },
+        "seasonal_naive": {
+          "mae": 11.38,
+          "rmse": 13.94
+        },
+        "seasonal_ridge": {
+          "mae": 20.76,
+          "rmse": 21.97
+        },
+        "decision_tree": {
+          "mae": 11.38,
+          "rmse": 13.94
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 155.5,
+          "baseline": 155.5
+        },
+        {
+          "month": "2019-02",
+          "estimate": 155.5,
+          "baseline": 155.5
+        },
+        {
+          "month": "2019-03",
+          "estimate": 155.5,
+          "baseline": 155.5
+        },
+        {
+          "month": "2019-04",
+          "estimate": 155.5,
+          "baseline": 155.5
+        },
+        {
+          "month": "2019-05",
+          "estimate": 155.5,
+          "baseline": 155.5
+        },
+        {
+          "month": "2019-06",
+          "estimate": 155.5,
+          "baseline": 155.5
+        },
+        {
+          "month": "2019-07",
+          "estimate": 155.5,
+          "baseline": 155.5
+        },
+        {
+          "month": "2019-08",
+          "estimate": 155.5,
+          "baseline": 155.5
+        },
+        {
+          "month": "2019-09",
+          "estimate": 155.5,
+          "baseline": 155.5
+        },
+        {
+          "month": "2019-10",
+          "estimate": 155.5,
+          "baseline": 155.5
+        },
+        {
+          "month": "2019-11",
+          "estimate": 155.5,
+          "baseline": 155.5
+        },
+        {
+          "month": "2019-12",
+          "estimate": 155.5,
+          "baseline": 155.5
+        }
+      ]
+    },
+    "Sesamum": {
+      "method": "last_value",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 132.2,
+          "estimate": 128.3,
+          "baseline": 128.3
+        },
+        {
+          "month": "2018-02",
+          "actual": 133.4,
+          "estimate": 128.3,
+          "baseline": 128.3
+        },
+        {
+          "month": "2018-03",
+          "actual": 130.1,
+          "estimate": 128.3,
+          "baseline": 128.3
+        },
+        {
+          "month": "2018-04",
+          "actual": 128.1,
+          "estimate": 128.3,
+          "baseline": 128.3
+        },
+        {
+          "month": "2018-05",
+          "actual": 126.8,
+          "estimate": 128.3,
+          "baseline": 128.3
+        },
+        {
+          "month": "2018-06",
+          "actual": 128.1,
+          "estimate": 128.3,
+          "baseline": 128.3
+        },
+        {
+          "month": "2018-07",
+          "actual": 130.0,
+          "estimate": 128.3,
+          "baseline": 128.3
+        },
+        {
+          "month": "2018-08",
+          "actual": 133.9,
+          "estimate": 128.3,
+          "baseline": 128.3
+        },
+        {
+          "month": "2018-09",
+          "actual": 141.3,
+          "estimate": 128.3,
+          "baseline": 128.3
+        },
+        {
+          "month": "2018-10",
+          "actual": 150.1,
+          "estimate": 128.3,
+          "baseline": 128.3
+        },
+        {
+          "month": "2018-11",
+          "actual": 160.8,
+          "estimate": 128.3,
+          "baseline": 128.3
+        },
+        {
+          "month": "2018-12",
+          "actual": 168.8,
+          "estimate": 128.3,
+          "baseline": 128.3
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 10.65,
+          "rmse": 16.89
+        },
+        "seasonal_naive": {
+          "mae": 20.9,
+          "rmse": 23.25
+        },
+        "seasonal_ridge": {
+          "mae": 31.1,
+          "rmse": 33.96
+        },
+        "decision_tree": {
+          "mae": 22.15,
+          "rmse": 26.22
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 168.8,
+          "baseline": 168.8
+        },
+        {
+          "month": "2019-02",
+          "estimate": 168.8,
+          "baseline": 168.8
+        },
+        {
+          "month": "2019-03",
+          "estimate": 168.8,
+          "baseline": 168.8
+        },
+        {
+          "month": "2019-04",
+          "estimate": 168.8,
+          "baseline": 168.8
+        },
+        {
+          "month": "2019-05",
+          "estimate": 168.8,
+          "baseline": 168.8
+        },
+        {
+          "month": "2019-06",
+          "estimate": 168.8,
+          "baseline": 168.8
+        },
+        {
+          "month": "2019-07",
+          "estimate": 168.8,
+          "baseline": 168.8
+        },
+        {
+          "month": "2019-08",
+          "estimate": 168.8,
+          "baseline": 168.8
+        },
+        {
+          "month": "2019-09",
+          "estimate": 168.8,
+          "baseline": 168.8
+        },
+        {
+          "month": "2019-10",
+          "estimate": 168.8,
+          "baseline": 168.8
+        },
+        {
+          "month": "2019-11",
+          "estimate": 168.8,
+          "baseline": 168.8
+        },
+        {
+          "month": "2019-12",
+          "estimate": 168.8,
+          "baseline": 168.8
+        }
+      ]
+    },
+    "Soyabean": {
+      "method": "last_value",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 136.6,
+          "estimate": 125.3,
+          "baseline": 125.3
+        },
+        {
+          "month": "2018-02",
+          "actual": 152.2,
+          "estimate": 125.3,
+          "baseline": 125.3
+        },
+        {
+          "month": "2018-03",
+          "actual": 156.0,
+          "estimate": 125.3,
+          "baseline": 125.3
+        },
+        {
+          "month": "2018-04",
+          "actual": 157.5,
+          "estimate": 125.3,
+          "baseline": 125.3
+        },
+        {
+          "month": "2018-05",
+          "actual": 155.9,
+          "estimate": 125.3,
+          "baseline": 125.3
+        },
+        {
+          "month": "2018-06",
+          "actual": 153.1,
+          "estimate": 125.3,
+          "baseline": 125.3
+        },
+        {
+          "month": "2018-07",
+          "actual": 150.1,
+          "estimate": 125.3,
+          "baseline": 125.3
+        },
+        {
+          "month": "2018-08",
+          "actual": 147.1,
+          "estimate": 125.3,
+          "baseline": 125.3
+        },
+        {
+          "month": "2018-09",
+          "actual": 142.9,
+          "estimate": 125.3,
+          "baseline": 125.3
+        },
+        {
+          "month": "2018-10",
+          "actual": 140.2,
+          "estimate": 125.3,
+          "baseline": 125.3
+        },
+        {
+          "month": "2018-11",
+          "actual": 141.6,
+          "estimate": 125.3,
+          "baseline": 125.3
+        },
+        {
+          "month": "2018-12",
+          "actual": 143.9,
+          "estimate": 125.3,
+          "baseline": 125.3
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 22.79,
+          "rmse": 23.76
+        },
+        "seasonal_naive": {
+          "mae": 23.69,
+          "rmse": 24.84
+        },
+        "seasonal_ridge": {
+          "mae": 16.58,
+          "rmse": 17.14
+        },
+        "decision_tree": {
+          "mae": 23.69,
+          "rmse": 24.84
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 143.9,
+          "baseline": 143.9
+        },
+        {
+          "month": "2019-02",
+          "estimate": 143.9,
+          "baseline": 143.9
+        },
+        {
+          "month": "2019-03",
+          "estimate": 143.9,
+          "baseline": 143.9
+        },
+        {
+          "month": "2019-04",
+          "estimate": 143.9,
+          "baseline": 143.9
+        },
+        {
+          "month": "2019-05",
+          "estimate": 143.9,
+          "baseline": 143.9
+        },
+        {
+          "month": "2019-06",
+          "estimate": 143.9,
+          "baseline": 143.9
+        },
+        {
+          "month": "2019-07",
+          "estimate": 143.9,
+          "baseline": 143.9
+        },
+        {
+          "month": "2019-08",
+          "estimate": 143.9,
+          "baseline": 143.9
+        },
+        {
+          "month": "2019-09",
+          "estimate": 143.9,
+          "baseline": 143.9
+        },
+        {
+          "month": "2019-10",
+          "estimate": 143.9,
+          "baseline": 143.9
+        },
+        {
+          "month": "2019-11",
+          "estimate": 143.9,
+          "baseline": 143.9
+        },
+        {
+          "month": "2019-12",
+          "estimate": 143.9,
+          "baseline": 143.9
+        }
+      ]
+    },
+    "Sugarcane": {
+      "method": "last_value",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 169.5,
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2018-02",
+          "actual": 169.5,
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2018-03",
+          "actual": 169.5,
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2018-04",
+          "actual": 169.5,
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2018-05",
+          "actual": 169.5,
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2018-06",
+          "actual": 169.5,
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2018-07",
+          "actual": 169.5,
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2018-08",
+          "actual": 169.5,
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2018-09",
+          "actual": 169.5,
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2018-10",
+          "actual": 169.5,
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2018-11",
+          "actual": 169.5,
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2018-12",
+          "actual": 169.5,
+          "estimate": 169.5,
+          "baseline": 169.5
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 0.0,
+          "rmse": 0.0
+        },
+        "seasonal_naive": {
+          "mae": 1.58,
+          "rmse": 1.73
+        },
+        "seasonal_ridge": {
+          "mae": 23.99,
+          "rmse": 24.59
+        },
+        "decision_tree": {
+          "mae": 1.58,
+          "rmse": 1.73
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2019-02",
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2019-03",
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2019-04",
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2019-05",
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2019-06",
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2019-07",
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2019-08",
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2019-09",
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2019-10",
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2019-11",
+          "estimate": 169.5,
+          "baseline": 169.5
+        },
+        {
+          "month": "2019-12",
+          "estimate": 169.5,
+          "baseline": 169.5
+        }
+      ]
+    },
+    "Sunflower": {
+      "method": "last_value",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 99.8,
+          "estimate": 100.2,
+          "baseline": 100.2
+        },
+        {
+          "month": "2018-02",
+          "actual": 100.6,
+          "estimate": 100.2,
+          "baseline": 100.2
+        },
+        {
+          "month": "2018-03",
+          "actual": 104.4,
+          "estimate": 100.2,
+          "baseline": 100.2
+        },
+        {
+          "month": "2018-04",
+          "actual": 107.2,
+          "estimate": 100.2,
+          "baseline": 100.2
+        },
+        {
+          "month": "2018-05",
+          "actual": 98.9,
+          "estimate": 100.2,
+          "baseline": 100.2
+        },
+        {
+          "month": "2018-06",
+          "actual": 101.3,
+          "estimate": 100.2,
+          "baseline": 100.2
+        },
+        {
+          "month": "2018-07",
+          "actual": 104.8,
+          "estimate": 100.2,
+          "baseline": 100.2
+        },
+        {
+          "month": "2018-08",
+          "actual": 105.9,
+          "estimate": 100.2,
+          "baseline": 100.2
+        },
+        {
+          "month": "2018-09",
+          "actual": 111.4,
+          "estimate": 100.2,
+          "baseline": 100.2
+        },
+        {
+          "month": "2018-10",
+          "actual": 116.6,
+          "estimate": 100.2,
+          "baseline": 100.2
+        },
+        {
+          "month": "2018-11",
+          "actual": 117.5,
+          "estimate": 100.2,
+          "baseline": 100.2
+        },
+        {
+          "month": "2018-12",
+          "actual": 118.2,
+          "estimate": 100.2,
+          "baseline": 100.2
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 7.3,
+          "rmse": 9.75
+        },
+        "seasonal_naive": {
+          "mae": 9.7,
+          "rmse": 11.3
+        },
+        "seasonal_ridge": {
+          "mae": 5.59,
+          "rmse": 6.92
+        },
+        "decision_tree": {
+          "mae": 9.71,
+          "rmse": 11.31
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 118.2,
+          "baseline": 118.2
+        },
+        {
+          "month": "2019-02",
+          "estimate": 118.2,
+          "baseline": 118.2
+        },
+        {
+          "month": "2019-03",
+          "estimate": 118.2,
+          "baseline": 118.2
+        },
+        {
+          "month": "2019-04",
+          "estimate": 118.2,
+          "baseline": 118.2
+        },
+        {
+          "month": "2019-05",
+          "estimate": 118.2,
+          "baseline": 118.2
+        },
+        {
+          "month": "2019-06",
+          "estimate": 118.2,
+          "baseline": 118.2
+        },
+        {
+          "month": "2019-07",
+          "estimate": 118.2,
+          "baseline": 118.2
+        },
+        {
+          "month": "2019-08",
+          "estimate": 118.2,
+          "baseline": 118.2
+        },
+        {
+          "month": "2019-09",
+          "estimate": 118.2,
+          "baseline": 118.2
+        },
+        {
+          "month": "2019-10",
+          "estimate": 118.2,
+          "baseline": 118.2
+        },
+        {
+          "month": "2019-11",
+          "estimate": 118.2,
+          "baseline": 118.2
+        },
+        {
+          "month": "2019-12",
+          "estimate": 118.2,
+          "baseline": 118.2
+        }
+      ]
+    },
+    "Urad": {
+      "method": "last_value",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 114.8,
+          "estimate": 121.0,
+          "baseline": 121.0
+        },
+        {
+          "month": "2018-02",
+          "actual": 112.6,
+          "estimate": 121.0,
+          "baseline": 121.0
+        },
+        {
+          "month": "2018-03",
+          "actual": 112.1,
+          "estimate": 121.0,
+          "baseline": 121.0
+        },
+        {
+          "month": "2018-04",
+          "actual": 110.5,
+          "estimate": 121.0,
+          "baseline": 121.0
+        },
+        {
+          "month": "2018-05",
+          "actual": 108.4,
+          "estimate": 121.0,
+          "baseline": 121.0
+        },
+        {
+          "month": "2018-06",
+          "actual": 105.9,
+          "estimate": 121.0,
+          "baseline": 121.0
+        },
+        {
+          "month": "2018-07",
+          "actual": 106.9,
+          "estimate": 121.0,
+          "baseline": 121.0
+        },
+        {
+          "month": "2018-08",
+          "actual": 109.8,
+          "estimate": 121.0,
+          "baseline": 121.0
+        },
+        {
+          "month": "2018-09",
+          "actual": 107.6,
+          "estimate": 121.0,
+          "baseline": 121.0
+        },
+        {
+          "month": "2018-10",
+          "actual": 111.0,
+          "estimate": 121.0,
+          "baseline": 121.0
+        },
+        {
+          "month": "2018-11",
+          "actual": 118.6,
+          "estimate": 121.0,
+          "baseline": 121.0
+        },
+        {
+          "month": "2018-12",
+          "actual": 123.3,
+          "estimate": 121.0,
+          "baseline": 121.0
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 9.59,
+          "rmse": 10.41
+        },
+        "seasonal_naive": {
+          "mae": 28.23,
+          "rmse": 32.05
+        },
+        "seasonal_ridge": {
+          "mae": 93.45,
+          "rmse": 93.84
+        },
+        "decision_tree": {
+          "mae": 28.09,
+          "rmse": 31.89
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 123.3,
+          "baseline": 123.3
+        },
+        {
+          "month": "2019-02",
+          "estimate": 123.3,
+          "baseline": 123.3
+        },
+        {
+          "month": "2019-03",
+          "estimate": 123.3,
+          "baseline": 123.3
+        },
+        {
+          "month": "2019-04",
+          "estimate": 123.3,
+          "baseline": 123.3
+        },
+        {
+          "month": "2019-05",
+          "estimate": 123.3,
+          "baseline": 123.3
+        },
+        {
+          "month": "2019-06",
+          "estimate": 123.3,
+          "baseline": 123.3
+        },
+        {
+          "month": "2019-07",
+          "estimate": 123.3,
+          "baseline": 123.3
+        },
+        {
+          "month": "2019-08",
+          "estimate": 123.3,
+          "baseline": 123.3
+        },
+        {
+          "month": "2019-09",
+          "estimate": 123.3,
+          "baseline": 123.3
+        },
+        {
+          "month": "2019-10",
+          "estimate": 123.3,
+          "baseline": 123.3
+        },
+        {
+          "month": "2019-11",
+          "estimate": 123.3,
+          "baseline": 123.3
+        },
+        {
+          "month": "2019-12",
+          "estimate": 123.3,
+          "baseline": 123.3
+        }
+      ]
+    },
+    "Wheat": {
+      "method": "seasonal_ridge",
+      "observed_from": "2012-04",
+      "observed_through": "2018-12",
+      "backtest": [
+        {
+          "month": "2018-01",
+          "actual": 140.8,
+          "estimate": 148.55,
+          "baseline": 139.4
+        },
+        {
+          "month": "2018-02",
+          "actual": 140.0,
+          "estimate": 148.13,
+          "baseline": 139.4
+        },
+        {
+          "month": "2018-03",
+          "actual": 141.2,
+          "estimate": 146.28,
+          "baseline": 139.4
+        },
+        {
+          "month": "2018-04",
+          "actual": 140.9,
+          "estimate": 143.76,
+          "baseline": 139.4
+        },
+        {
+          "month": "2018-05",
+          "actual": 141.7,
+          "estimate": 141.62,
+          "baseline": 139.4
+        },
+        {
+          "month": "2018-06",
+          "actual": 143.1,
+          "estimate": 142.24,
+          "baseline": 139.4
+        },
+        {
+          "month": "2018-07",
+          "actual": 145.0,
+          "estimate": 144.56,
+          "baseline": 139.4
+        },
+        {
+          "month": "2018-08",
+          "actual": 148.6,
+          "estimate": 145.56,
+          "baseline": 139.4
+        },
+        {
+          "month": "2018-09",
+          "actual": 149.8,
+          "estimate": 146.88,
+          "baseline": 139.4
+        },
+        {
+          "month": "2018-10",
+          "actual": 151.1,
+          "estimate": 148.55,
+          "baseline": 139.4
+        },
+        {
+          "month": "2018-11",
+          "actual": 152.2,
+          "estimate": 151.11,
+          "baseline": 139.4
+        },
+        {
+          "month": "2018-12",
+          "actual": 152.8,
+          "estimate": 153.46,
+          "baseline": 139.4
+        }
+      ],
+      "holdout_scores": {
+        "last_value": {
+          "mae": 6.2,
+          "rmse": 7.81
+        },
+        "seasonal_naive": {
+          "mae": 8.71,
+          "rmse": 9.74
+        },
+        "seasonal_ridge": {
+          "mae": 2.95,
+          "rmse": 3.95
+        },
+        "decision_tree": {
+          "mae": 7.1,
+          "rmse": 8.59
+        }
+      },
+      "projection": [
+        {
+          "month": "2019-01",
+          "estimate": 153.46,
+          "baseline": 152.8
+        },
+        {
+          "month": "2019-02",
+          "estimate": 152.8,
+          "baseline": 152.8
+        },
+        {
+          "month": "2019-03",
+          "estimate": 150.96,
+          "baseline": 152.8
+        },
+        {
+          "month": "2019-04",
+          "estimate": 148.68,
+          "baseline": 152.8
+        },
+        {
+          "month": "2019-05",
+          "estimate": 146.89,
+          "baseline": 152.8
+        },
+        {
+          "month": "2019-06",
+          "estimate": 147.77,
+          "baseline": 152.8
+        },
+        {
+          "month": "2019-07",
+          "estimate": 150.32,
+          "baseline": 152.8
+        },
+        {
+          "month": "2019-08",
+          "estimate": 151.55,
+          "baseline": 152.8
+        },
+        {
+          "month": "2019-09",
+          "estimate": 152.97,
+          "baseline": 152.8
+        },
+        {
+          "month": "2019-10",
+          "estimate": 154.58,
+          "baseline": 152.8
+        },
+        {
+          "month": "2019-11",
+          "estimate": 156.86,
+          "baseline": 152.8
+        },
+        {
+          "month": "2019-12",
+          "estimate": 158.82,
+          "baseline": 152.8
+        }
+      ]
+    }
+  }
+}

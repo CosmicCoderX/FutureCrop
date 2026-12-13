@@ -1,276 +1,124 @@
-# main.py
+"""Independent station-based rain classification and OpenWeather services."""
+import logging
 import os
-import traceback
-from datetime import datetime, timedelta, timezone
-from typing import Optional, Dict
+from pathlib import Path
+from typing import Literal
 
-import numpy as np
-import requests
 import joblib
-from fastapi import FastAPI, HTTPException
+import pandas as pd
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, constr
 
-from config.settings import OWM_API_KEY
-from utils.weather_utils import city_to_latlon, fetch_openweather, prepare_lag_features
+from .config.settings import openweather_api_key
+from .train_rain import ARTIFACT, DIRECTIONS, FEATURES
+from .utils.weather_utils import city_to_latlon, current_weather, fetch_aqi, forecast_weather
 
-# =====================================================
-# Directory Setup
-# =====================================================
-BASE_DIR = os.path.dirname(__file__)
-STATIC_DIR = os.path.join(BASE_DIR, "static")
-BG_DIR = os.path.join(STATIC_DIR, "backgrounds")
-ICON_DIR = os.path.join(STATIC_DIR, "animated_weather_icon")
-
-os.makedirs(BG_DIR, exist_ok=True)
-os.makedirs(ICON_DIR, exist_ok=True)
-
-# =====================================================
-# FastAPI Initialization
-# =====================================================
-app = FastAPI(title="FutureCrop Weather + AQI + ML API")
-
+STATIC = Path(__file__).resolve().parent / "static"
+logger = logging.getLogger(__name__)
+app = FastAPI(title="FutureCrop Weather")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=os.getenv("FUTURECROP_CORS_ORIGINS", "*").split(","),
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
-
-# =====================================================
-# Load ML Models
-# =====================================================
-rain_model = joblib.load("models/rain_model.pkl")
-temp_model = joblib.load("models/temp_model.pkl")
-hum_model = joblib.load("models/hum_model.pkl")
-scaler_X = joblib.load("models/scaler_X.pkl")
-le_wind = joblib.load("models/label_encoder_wind.pkl")
-le_rain = joblib.load("models/label_encoder_rain.pkl")
-
-# =====================================================
-# Background / Icon Mappings
-# =====================================================
-VIDEO_MAP = {
-    "extreme": "bg_extreme.mp4",
-    "thunder": "bg_thunder.mp4",
-    "snow": "bg_snow.mp4",
-    "rain": "bg_rain.mp4",
-    "drizzle": "bg_drizzle.mp4",
-    "fog": "bg_fog.mp4",
-    "mist": "bg_mist.mp4",
-    "haze": "bg_haze.mp4",
-    "cloud": "bg_cloudy.mp4",
-    "clear": "bg_clear.mp4",
-    "sunny": "bg_sunny.mp4",
-}
-
-ICON_MAP = {
-    "clear": "day.svg",
-    "sunny": "day.svg",
-    "cloud": "cloudy-day-3.svg",
-    "scattered": "cloudy-day-3.svg",
-    "broken": "cloudy.svg",
-    "overcast": "cloudy.svg",
-    "rain": "rainy-4.svg",
-    "shower": "rainy-5.svg",
-    "drizzle": "rainy-2.svg",
-    "thunder": "thunder.svg",
-    "storm": "thunder.svg",
-    "snow": "snowy-3.svg",
-    "mist": "weather_sunset.svg",
-    "fog": "weather_sunset.svg",
-    "haze": "weather_sunset.svg",
-
-    # fallback
-    "default": "day.svg"
-}
+City = constr(strip_whitespace=True, min_length=1, max_length=120)
+WindDirection = Literal["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+                        "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"]
 
 
-# =====================================================
-# Helper Functions
-# =====================================================
-
-def select_background(desc: str) -> str:
-    d = desc.lower()
-    for key in sorted(VIDEO_MAP, key=lambda x: -len(x)):
-        if key in d:
-            file = VIDEO_MAP[key]
-            if os.path.isfile(os.path.join(BG_DIR, file)):
-                return f"/static/backgrounds/{file}"
-    return "/static/backgrounds/bg_clear.mp4"
-
-
-def select_icon(desc: str) -> str:
-    d = desc.lower()
-    for key in sorted(ICON_MAP, key=lambda x: -len(x)):
-        if key.replace("-", " ") in d or key in d:
-            file = ICON_MAP[key]
-            if os.path.isfile(os.path.join(ICON_DIR, file)):
-                return f"/static/animated_weather_icon/{file}"
-    return f"/static/animated_weather_icon/{ICON_MAP['default']}"
-
-
-def fetch_aqi(lat: float, lon: float):
-    if not OWM_API_KEY:
-        return None
-
-    url = "https://api.openweathermap.org/data/2.5/air_pollution"
-    params = {"lat": lat, "lon": lon, "appid": OWM_API_KEY}
-
-    try:
-        r = requests.get(url, params=params, timeout=10)
-        r.raise_for_status()
-        d = r.json()["list"][0]
-        aqi = d["main"]["aqi"]
-        return {
-            "index": aqi,
-            "status": {1: "good", 2: "fair", 3: "moderate", 4: "poor", 5: "very poor"}[aqi],
-            "pm25": d["components"].get("pm2_5"),
-            "pm10": d["components"].get("pm10"),
-            "o3": d["components"].get("o3"),
-        }
-    except:
-        return None
-
-
-# =====================================================
-# Request Model
-# =====================================================
 class CityRequest(BaseModel):
-    city: str
+    city: City
 
 
-# =====================================================
-# Main Prediction Endpoint
-# =====================================================
-@app.post("/predict")
-def predict(req: CityRequest):
+class StationMeasurements(BaseModel):
+    MinTemp: float = Field(ge=-50, le=60, description="Daily minimum temperature in Celsius")
+    MaxTemp: float = Field(ge=-50, le=65, description="Daily maximum temperature in Celsius")
+    WindGustDir: WindDirection
+    WindGustSpeed: float = Field(ge=0, le=250, description="Maximum gust in km/h")
+    Humidity: float = Field(ge=0, le=100, description="Relative humidity percent")
+    Pressure: float = Field(ge=800, le=1100, description="Atmospheric pressure in hPa")
+    Temp: float = Field(ge=-50, le=65, description="Observed temperature in Celsius")
+
+
+def load_model():
     try:
-        city = req.city.strip()
+        model = joblib.load(Path(os.getenv("WEATHER_MODEL_PATH", ARTIFACT)))
+        trained_directions = model[0].named_transformers_["wind_direction"].categories_[0]
+        if list(model.feature_names_in_) != FEATURES or set(trained_directions) != set(DIRECTIONS):
+            raise ValueError("Weather model preprocessing does not match the API.")
+        return model
+    except Exception:
+        logger.exception("Could not load the weather ML model")
+        return None
 
-        # 1) Get coordinates
-        lat, lon = city_to_latlon(city)
 
-        # 2) Fetch LIVE weather from OpenWeather
-        weather = fetch_openweather(lat, lon)
+rain_model = load_model()
 
-        # 3) Extract timezone info (seconds offset) from weather API
-        offset = int(weather.get("timezone", 0))
-        obs_dt = weather.get("dt")
 
-        # Convert from UTC → local time safely (no deprecated methods)
-        def to_utc(ts):
-            return datetime.fromtimestamp(ts, tz=timezone.utc)
+@app.get("/health")
+def health():
+    return {"ml_ready": rain_model is not None, "openweather_configured": bool(openweather_api_key()),
+            "ml_outputs": ["rain_tomorrow"], "hourly_ml_available": False}
 
-        # Sunrise / Sunset
-        sunrise_ts = weather.get("sunrise")
-        sunset_ts = weather.get("sunset")
 
-        sunrise_local = (
-            (to_utc(sunrise_ts) + timedelta(seconds=offset)).strftime("%I:%M %p")
-            if sunrise_ts else None
-        )
+@app.post("/predict/ml")
+def predict_ml(data: StationMeasurements):
+    if not data.MinTemp <= data.Temp <= data.MaxTemp:
+        raise HTTPException(422, "Observed temperature must be between the daily minimum and maximum.")
+    if rain_model is None:
+        raise HTTPException(503, "The rain prediction model is unavailable.")
+    frame = pd.DataFrame([{name: getattr(data, name) for name in FEATURES}], columns=FEATURES)
+    return {"source": "station_rain_model", "RainTomorrow": rain_model.predict(frame)[0]}
 
-        sunset_local = (
-            (to_utc(sunset_ts) + timedelta(seconds=offset)).strftime("%I:%M %p")
-            if sunset_ts else None
-        )
 
-        # Current local time
-        if obs_dt:
-            now_local = to_utc(obs_dt) + timedelta(seconds=offset)
-        else:
-            now_local = datetime.now(timezone.utc) + timedelta(seconds=offset)
+def location(city, lat, lon):
+    if city and lat is None and lon is None:
+        return city_to_latlon(city)
+    if city is None and lat is not None and lon is not None:
+        return lat, lon, None
+    raise HTTPException(422, "Provide a city or both latitude and longitude.")
 
-        # 4) ML Rain prediction
-        try:
-            wind_enc = le_wind.transform([weather["WindGustDir"]])[0]
-        except:
-            wind_enc = 0
 
-        X_rain = np.array([[
-            weather["MinTemp"],
-            weather["MaxTemp"],
-            wind_enc,
-            weather["WindGustSpeed"],
-            weather["Humidity"],
-            weather["Pressure"],
-            weather["Temp"],
-        ]])
+def media(description):
+    options = [
+        ("thunder", "thunder", "thunder"), ("snow", "snow", "snowy-3"),
+        ("drizzle", "drizzle", "rainy-2"), ("rain", "rain", "rainy-4"),
+        ("mist", "mist", "weather_sunset"), ("fog", "fog", "weather_sunset"),
+        ("haze", "haze", "weather_sunset"), ("overcast", "cloudy", "cloudy"),
+        ("cloud", "cloudy", "cloudy-day-3"),
+    ]
+    _, video, icon = next((x for x in options if x[0] in description.lower()), ("", "clear", "day"))
+    video_path = f"backgrounds/bg_{video}.mp4"
+    return {"background_video": f"/static/{video_path}" if (STATIC / video_path).is_file() else None,
+            "animated_icon": f"/static/animated_weather_icon/{icon}.svg"}
 
-        rain_pred = rain_model.predict(X_rain)[0]
-        try:
-            rain_label = le_rain.inverse_transform([rain_pred])[0]
-        except:
-            rain_label = str(rain_pred)
 
-        # 5) ML Forecast for next 5 hours
-        lag_vec = prepare_lag_features(weather)
-        lag_scaled = scaler_X.transform([lag_vec])
+def current_response(lat, lon, city):
+    result = current_weather(lat, lon)
+    return {**result, **media(result["current"]["description"]), "source": "openweather_current",
+            "coords": {"lat": lat, "lon": lon}, "city": city, "aqi": fetch_aqi(lat, lon)}
 
-        temp_next = temp_model.predict(lag_scaled)[0].tolist()
-        hum_next = hum_model.predict(lag_scaled)[0].tolist()
 
-        # 6) Build timezone-correct forecast list
-        forecast = []
-        for i in range(5):
-            future_t = now_local + timedelta(hours=i + 1)
-            forecast.append({
-                "hour": future_t.strftime("%I:%M %p"),
-                "date": future_t.strftime("%d %b %Y"),
-                "day": future_t.strftime("%A"),
-                "temperature": float(temp_next[i]),
-                "humidity": float(hum_next[i]),
-            })
+@app.get("/weather/current")
+def current(city: City | None = None, lat: float | None = Query(None, ge=-90, le=90),
+            lon: float | None = Query(None, ge=-180, le=180)):
+    return current_response(*location(city, lat, lon))
 
-        # 7) AQI
-        aqi = fetch_aqi(lat, lon)
 
-        # 8) UI Assets
-        desc = weather["description"]
-        bg_video = select_background(desc)
-        icon = select_icon(desc)
+@app.get("/weather/forecast")
+def forecast(city: City | None = None, lat: float | None = Query(None, ge=-90, le=90),
+             lon: float | None = Query(None, ge=-180, le=180)):
+    latitude, longitude, name = location(city, lat, lon)
+    return {"source": "openweather_forecast", "city": name, "interval_hours": 3,
+            "forecast": forecast_weather(latitude, longitude)}
 
-        # 9) Final Response
-        return {
-            "city": city,
-            "country": weather["country"],
-            "coords": {"lat": lat, "lon": lon},
 
-            "current": {
-                "Temp": weather["Temp"],
-                "MinTemp": weather["MinTemp"],
-                "MaxTemp": weather["MaxTemp"],
-                "Humidity": weather["Humidity"],
-                "Pressure": weather["Pressure"],
-                "WindGustSpeed": weather["WindGustSpeed"],
-                "WindGustDir": weather["WindGustDir"],
-                "feels_like": weather["feels_like"],
-                "description": desc,
-                "sunrise": sunrise_local,
-                "sunset": sunset_local,
-                "precipitation_mm": weather["rainfall_mm"],
-                "rain_intensity": weather["rainfall_category"],
-            },
-
-            "RainTomorrow": rain_label,
-
-            "aqi": aqi,
-
-            "current_datetime": {
-                "time": now_local.strftime("%I:%M %p"),
-                "date": now_local.strftime("%d %b %Y"),
-                "day": now_local.strftime("%A"),
-            },
-
-            "forecast_next_5_hours": forecast,
-
-            "background_video": bg_video,
-            "animated_icon": icon,
-        }
-
-    except Exception as e:
-        return {"error": str(e), "trace": traceback.format_exc()}
+@app.post("/predict")
+def legacy_city_search(request: CityRequest):
+    """Compatibility route for city lookup. ML uses POST /predict/ml."""
+    return current_response(*location(request.city, None, None))

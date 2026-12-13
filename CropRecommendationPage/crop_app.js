@@ -1,20 +1,20 @@
-/* Enhanced Crop Recommendation - JavaScript */
+/* Crop Recommendation - Interactive UI & Diagnostics */
 
-const API_URL = "https://futurecrop-crop.onrender.com/predict";
-const IMAGE_BASE = "/images"; // Folder for crop images
+const API_URL = window.FutureCropAPI.crop + "/predict";
+const IMAGE_BASE = "/images";
 
-/* DOM Elements */
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
 const predictForm = $("predictForm");
 const predictBtn = $("predictBtn");
 const clearBtn = $("clearBtn");
 const menuToggle = $("menuToggle");
 const sidebar = $("sidebar");
+const sidebarBackdrop = $("sidebarBackdrop");
+const sidebarClose = $("sidebarClose");
 const toaster = $("toaster");
 const loadingOverlay = $("loading");
 const exportBtn = $("exportBtn");
 
-// Input fields
 const inputs = {
   N: $("N"),
   P: $("P"),
@@ -25,17 +25,16 @@ const inputs = {
   rainfall: $("rainfall")
 };
 
-// Display elements
 const emptyState = $("emptyState");
 const resultContent = $("resultContent");
 const recommendedCrop = $("recommendedCrop");
 const cropIcon = $("cropIcon");
+const heroCropImg = $("heroCropImg");
 const cropDescription = $("cropDescription");
 const confidenceBadge = $("confidenceBadge");
 const apiStatus = $("apiStatus");
 const apiStatusDot = $("apiStatusDot");
 
-// Result sections
 const insightsSection = $("insightsSection");
 const insightsList = $("insightsList");
 const alternativesSection = $("alternativesSection");
@@ -44,19 +43,16 @@ const soilAnalysis = $("soilAnalysis");
 const cropRequirements = $("cropRequirements");
 const parametersDisplay = $("parametersDisplay");
 
-// Crop database with requirements
 let cropDatabase = {};
 
-// Sample presets for quick testing
 const presets = {
   rice: { N: 90, P: 42, K: 43, temperature: 25, humidity: 82, ph: 6.5, rainfall: 202 },
-  wheat: { N: 50, P: 30, K: 30, temperature: 18, humidity: 65, ph: 7.0, rainfall: 80 },
-  cotton: { N: 120, P: 60, K: 50, temperature: 25, humidity: 60, ph: 6.8, rainfall: 85 }
+  chickpea: { N: 40, P: 72, K: 77, temperature: 17, humidity: 17, ph: 7.4, rainfall: 78 },
+  cotton: { N: 133, P: 47, K: 24, temperature: 24.4, humidity: 79.2, ph: 7.23, rainfall: 90.8 }
 };
 
 let currentPrediction = null;
 
-/* Initialize */
 window.addEventListener("DOMContentLoaded", init);
 
 async function init() {
@@ -65,13 +61,20 @@ async function init() {
   setupEventListeners();
 }
 
-/* Check API status */
+function lookupCrop(rawName) {
+  if (!rawName) return { name: "Unknown", icon: "🌱", desc: "Details unavailable." };
+  const target = rawName.trim().toLowerCase();
+  for (const [key, entry] of Object.entries(cropDatabase)) {
+    if (key.toLowerCase() === target || entry.name?.toLowerCase() === target) {
+      return entry;
+    }
+  }
+  return { name: rawName, icon: "🌱", desc: "Details unavailable." };
+}
+
 async function checkAPI() {
   try {
-    const response = await fetch(API_URL.replace('/predict', '/health') || API_URL, {
-      method: 'GET'
-    });
-
+    const response = await fetch(API_URL.replace("/predict", "/health") || API_URL, { method: "GET" });
     if (response.ok) {
       apiStatus.textContent = "API: Online";
       apiStatusDot.classList.add("online");
@@ -79,60 +82,66 @@ async function checkAPI() {
     } else {
       throw new Error("API not responding");
     }
-  } catch (e) {
+  } catch {
     apiStatus.textContent = "API: Offline";
     apiStatusDot.classList.add("offline");
     apiStatusDot.classList.remove("online");
-    toast("Backend not reachable. Please start your backend server.", true);
+    toast("Crop API unavailable. Start the crop recommendation backend.", true);
   }
 }
 
-/* Setup event listeners */
-function setupEventListeners() {
-  // Form submission
-  predictForm.addEventListener("submit", handlePredict);
+function isMobileLayout() {
+  return window.innerWidth <= 995;
+}
 
-  // Clear button
+function closeMobileSidebar() {
+  sidebar.classList.remove("open");
+  sidebarBackdrop?.classList.remove("active");
+  if (isMobileLayout()) menuToggle.setAttribute("aria-expanded", "false");
+}
+
+function setupEventListeners() {
+  predictForm.addEventListener("submit", handlePredict);
   clearBtn.addEventListener("click", handleClear);
 
-  // Menu toggle
   menuToggle.addEventListener("click", () => {
-    sidebar.classList.toggle("collapsed");
-    document.querySelector(".topbar").classList.toggle("sidebar-collapsed");
-    document.querySelector(".main-grid").classList.toggle("sidebar-collapsed");
-    document.querySelector(".footer").classList.toggle("sidebar-collapsed");
+    if (isMobileLayout()) {
+      const open = sidebar.classList.toggle("open");
+      sidebarBackdrop?.classList.toggle("active", open);
+      menuToggle.setAttribute("aria-expanded", String(open));
+      return;
+    }
+    const collapsed = sidebar.classList.toggle("collapsed");
+    for (const sel of [".topbar", ".main-grid", ".footer"]) {
+      document.querySelector(sel)?.classList.toggle("sidebar-collapsed", collapsed);
+    }
+    menuToggle.setAttribute("aria-expanded", String(!collapsed));
   });
 
-  // Export button
+  sidebarClose?.addEventListener("click", closeMobileSidebar);
+  sidebarBackdrop?.addEventListener("click", closeMobileSidebar);
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeMobileSidebar();
+  });
+
   exportBtn.addEventListener("click", handleExport);
 
-  // Quick preset buttons
   document.querySelectorAll(".quick-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const preset = btn.dataset.preset;
-      loadPreset(preset);
-    });
+    btn.addEventListener("click", () => loadPreset(btn.dataset.preset));
   });
 }
 
-/* Load preset values */
 function loadPreset(preset) {
   const values = presets[preset];
   if (!values) return;
-
   Object.keys(values).forEach(key => {
-    if (inputs[key]) {
-      inputs[key].value = values[key];
-    }
+    if (inputs[key]) inputs[key].value = values[key];
   });
-
-  toast(`${preset.charAt(0).toUpperCase() + preset.slice(1)} sample data loaded! 🌾`);
+  toast(`${preset.charAt(0).toUpperCase() + preset.slice(1)} sample data loaded.`);
 }
 
-/* Handle form submission */
 async function handlePredict(e) {
   e.preventDefault();
-
   const payload = {
     N: parseFloat(inputs.N.value),
     P: parseFloat(inputs.P.value),
@@ -143,35 +152,25 @@ async function handlePredict(e) {
     rainfall: parseFloat(inputs.rainfall.value)
   };
 
-  // Validate inputs
-  if (Object.values(payload).some(v => isNaN(v))) {
+  if (Object.values(payload).some(v => Number.isNaN(v))) {
     toast("Please fill in all fields with valid numbers.", true);
     return;
   }
 
   predictBtn.disabled = true;
   showLoading(true);
-
   try {
-    const response = await fetch(API_URL, {
+    const data = await futureCropJson(API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
-
-    if (!response.ok) {
-      throw new Error(`API error: ${response.status}`);
-    }
-
-    const data = await response.json();
-    currentPrediction = { ...data, inputs: payload };
-
     displayResults(data, payload);
-    toast("Recommendation generated successfully! 🎉");
-
+    currentPrediction = { ...data, inputs: payload };
+    closeMobileSidebar();
+    toast("Recommendation generated successfully.");
   } catch (error) {
     toast(`Prediction failed: ${error.message}`, true);
-    console.error("Prediction error:", error);
   } finally {
     predictBtn.disabled = false;
     showLoading(false);
@@ -182,140 +181,127 @@ async function loadCropDatabase() {
   try {
     const response = await fetch("/crops.json");
     cropDatabase = await response.json();
-    console.log("Crop database loaded:", Object.keys(cropDatabase).length, "crops");
-  } catch (err) {
-    console.error("Failed to load crop database", err);
+  } catch {
     cropDatabase = {};
   }
 }
 
+function applyCropImage(imgEl, imageFile, altText) {
+  imgEl.onerror = () => {
+    imgEl.hidden = true;
+    imgEl.removeAttribute("src");
+  };
+  if (imageFile) {
+    imgEl.src = `${IMAGE_BASE}/${imageFile}`;
+    imgEl.alt = altText;
+    imgEl.hidden = false;
+  } else {
+    imgEl.hidden = true;
+    imgEl.removeAttribute("src");
+  }
+}
 
-/* Display prediction results */
-function displayResults(data, inputs) {
-  // Hide empty state, show results
+function displayResults(data, submitted) {
+  const top = data.recommendations?.[0];
+  if (!top) throw new Error("No crop recommendation was returned.");
+
   emptyState.classList.add("hide");
   resultContent.classList.remove("hide");
 
-  // Get top recommendation from recommendations array
-  let topCrop, confidence;
-  if (data.recommendations && data.recommendations.length > 0) {
-    topCrop = data.recommendations[0].crop;
-    confidence = data.recommendations[0].confidence / 100; // Convert percentage to decimal
-  } else {
-    // Fallback for old format
-    topCrop = data.prediction || data.crop || data.recommended_crop || "unknown";
-    confidence = data.confidence || calculateConfidence(inputs);
-  }
+  const cropInfo = lookupCrop(top.crop);
+  const scorePct = Math.round(top.confidence);
 
-  const cropName = topCrop.toLowerCase();
-  const cropInfo =
-    cropDatabase[topCrop] ||
-    cropDatabase[topCrop.charAt(0).toUpperCase() + topCrop.slice(1)] ||
-    Object.values(cropDatabase).find(c => c.name.toLowerCase() === topCrop.toLowerCase()) ||
-    { name: topCrop, icon: "🌱", desc: "Details unavailable" };
-
-  // Update main crop display
-  cropIcon.textContent = cropInfo.icon;
+  cropIcon.textContent = cropInfo.icon || "🌾";
+  applyCropImage(heroCropImg, cropInfo.image, cropInfo.name);
   recommendedCrop.textContent = cropInfo.name;
   cropDescription.textContent = cropInfo.desc;
+  $("confidenceBar").style.width = `${Math.max(4, Math.min(100, top.confidence))}%`;
 
-  // Update confidence badge
-  confidenceBadge.innerHTML = `
-    <span class="badge-icon">🎯</span>
-    <span>${Math.round(confidence * 100)}% Confidence</span>
-  `;
+  confidenceBadge.innerHTML = `<span class="badge-icon">🎯</span><span>${scorePct}% Model score</span>`;
 
-  // Update metrics
-  $("confidence").textContent = `${Math.round(confidence * 100)}%`;
-  $("suitability").textContent = getSuitabilityLabel(confidence);
-  $("growthScore").textContent = `${Math.round(confidence * 9.5 + 0.5)}/10`;
+  $("confidence").textContent = `${scorePct}%`;
+  $("rankedCrops").textContent = data.recommendations.length;
+  $("submittedPH").textContent = submitted.ph.toFixed(1);
 
-  // Update crop detail panel
   updateCropDetails(cropInfo);
-
-  // Show soil analysis
-  displaySoilAnalysis(inputs);
-
-  // Generate alternatives from other recommendations
-  if (data.recommendations && data.recommendations.length > 1) {
-    displayTopRecommendations(data.recommendations);
-  } else {
-    generateAlternatives(cropName, inputs);
-  }
-
-  // Generate insights
-  generateInsights(cropInfo, inputs, confidence);
-
-  // Display input parameters
-  displayParameters(inputs);
+  displaySoilAnalysis(submitted);
+  displayTopRecommendations(data.recommendations);
+  generateInsights(submitted);
+  displayParameters(submitted);
 }
 
-/* Display top 3 recommendations */
 function displayTopRecommendations(recommendations) {
-  // Skip first one as it's the main recommendation
-  const alternatives = recommendations.slice(1, 3);
-
+  const alternatives = recommendations.slice(1, 5);
   if (alternatives.length > 0) {
-    alternativesList.innerHTML = alternatives
-      .map(rec => {
-        const cropName = rec.crop.toLowerCase();
-        const info = cropDatabase[cropName] || {
-          name: rec.crop,
-          icon: "🌱"
-        };
-        return `
-          <div class="alternative-chip">
-            <span class="chip-icon">${info.icon}</span>
-            <span>${info.name}</span>
-            <span style="margin-left: auto; font-size: 12px; opacity: 0.8;">${rec.confidence.toFixed(1)}%</span>
-          </div>
-        `;
-      })
-      .join("");
+    alternativesList.replaceChildren(...alternatives.map((rec, idx) => {
+      const info = lookupCrop(rec.crop);
+      const card = document.createElement("div");
+      card.className = "alternative-card";
 
-    // Update section title
-    alternativesSection.querySelector("h3").textContent = "Top Alternative Crops";
+      const topRow = document.createElement("div");
+      topRow.className = "alt-top";
+
+      const rank = document.createElement("span");
+      rank.className = "alt-rank";
+      rank.textContent = `#${idx + 2}`;
+
+      const icon = document.createElement("span");
+      icon.textContent = info.icon || "🌱";
+
+      const name = document.createElement("span");
+      name.textContent = info.name;
+
+      const score = document.createElement("span");
+      score.className = "alt-score";
+      score.textContent = `${rec.confidence.toFixed(1)}%`;
+
+      topRow.append(rank, icon, name, score);
+
+      const bar = document.createElement("div");
+      bar.className = "alt-bar";
+      const fill = document.createElement("div");
+      fill.className = "alt-bar-fill";
+      fill.style.width = `${Math.max(3, Math.min(100, rec.confidence))}%`;
+      bar.appendChild(fill);
+
+      card.append(topRow, bar);
+      return card;
+    }));
     alternativesSection.classList.remove("hide");
+  } else {
+    alternativesList.replaceChildren();
+    alternativesSection.classList.add("hide");
   }
 }
 
-/* Update crop detail panel */
 function updateCropDetails(cropInfo) {
   $("cropDetailName").textContent = cropInfo.name;
   $("cropDetailDesc").textContent = cropInfo.desc;
+  $("cropDetailPlaceholder").textContent = cropInfo.icon || "🌾";
 
-  if (cropInfo.image) {
-    $("cropDetailImg").src = `${IMAGE_BASE}/${cropInfo.image}`;
-  }
+  applyCropImage($("cropDetailImg"), cropInfo.image, cropInfo.name);
+  cropRequirements.classList.toggle("hide", !cropInfo.requirements);
 
-  // Show requirements if available
   if (cropInfo.requirements) {
     $("reqTemp").textContent = cropInfo.requirements.temp;
     $("reqHumidity").textContent = cropInfo.requirements.humidity;
     $("reqRainfall").textContent = cropInfo.requirements.rainfall;
     $("reqPH").textContent = cropInfo.requirements.ph;
-    cropRequirements.classList.remove("hide");
   }
 }
 
-/* Display soil analysis */
-function displaySoilAnalysis(inputs) {
-  const npkRatio = `${inputs.N.toFixed(0)}:${inputs.P.toFixed(0)}:${inputs.K.toFixed(0)}`;
-  $("npkRatio").textContent = npkRatio;
-
-  // Analyze NPK balance
-  const npkBalance = analyzeNPK(inputs.N, inputs.P, inputs.K);
+function displaySoilAnalysis(submitted) {
+  $("npkRatio").textContent = `${submitted.N.toFixed(0)}:${submitted.P.toFixed(0)}:${submitted.K.toFixed(0)}`;
+  const npkBalance = analyzeNPK(submitted.N, submitted.P, submitted.K);
   $("npkStatus").textContent = npkBalance.status;
   $("npkStatus").className = `analysis-status ${npkBalance.class}`;
 
-  // Analyze pH
-  $("phAnalysis").textContent = inputs.ph.toFixed(1);
-  const phAnalysis = analyzePH(inputs.ph);
+  $("phAnalysis").textContent = submitted.ph.toFixed(1);
+  const phAnalysis = analyzePH(submitted.ph);
   $("phStatus").textContent = phAnalysis.status;
   $("phStatus").className = `analysis-status ${phAnalysis.class}`;
 
-  // Analyze climate
-  const climateScore = analyzeClimate(inputs.temperature, inputs.humidity, inputs.rainfall);
+  const climateScore = analyzeClimate(submitted.temperature, submitted.humidity, submitted.rainfall);
   $("climateAnalysis").textContent = climateScore.label;
   $("climateStatus").textContent = climateScore.status;
   $("climateStatus").className = `analysis-status ${climateScore.class}`;
@@ -323,170 +309,79 @@ function displaySoilAnalysis(inputs) {
   soilAnalysis.classList.remove("hide");
 }
 
-/* Analyze NPK ratio */
 function analyzeNPK(n, p, k) {
   const total = n + p + k;
+  if (!total) return { status: "No nutrients entered", class: "moderate" };
   const nRatio = n / total;
-
-  if (nRatio > 0.5) {
-    return { status: "High Nitrogen", class: "good" };
-  } else if (nRatio > 0.3) {
-    return { status: "Balanced", class: "good" };
-  } else {
-    return { status: "N Deficient", class: "moderate" };
-  }
+  if (nRatio > 0.5) return { status: "High Nitrogen", class: "good" };
+  if (nRatio > 0.3) return { status: "Balanced", class: "good" };
+  return { status: "N Deficient", class: "moderate" };
 }
 
-/* Analyze pH */
 function analyzePH(ph) {
-  if (ph >= 6.0 && ph <= 7.5) {
-    return { status: "Optimal", class: "good" };
-  } else if ((ph >= 5.5 && ph < 6.0) || (ph > 7.5 && ph <= 8.0)) {
-    return { status: "Acceptable", class: "moderate" };
-  } else {
-    return { status: "Needs Adjustment", class: "poor" };
-  }
+  if (ph >= 6.0 && ph <= 7.5) return { status: "Optimal", class: "good" };
+  if ((ph >= 5.5 && ph < 6.0) || (ph > 7.5 && ph <= 8.0)) return { status: "Acceptable", class: "moderate" };
+  return { status: "Needs Adjustment", class: "poor" };
 }
 
-/* Analyze climate */
 function analyzeClimate(temp, humidity, rainfall) {
   let score = 0;
-
-  // Temperature score
   if (temp >= 15 && temp <= 35) score += 33;
   else if (temp >= 10 && temp <= 40) score += 20;
 
-  // Humidity score
   if (humidity >= 40 && humidity <= 80) score += 33;
   else if (humidity >= 30 && humidity <= 90) score += 20;
 
-  // Rainfall score
   if (rainfall >= 50 && rainfall <= 250) score += 34;
   else if (rainfall >= 30 && rainfall <= 300) score += 20;
 
-  if (score >= 80) {
-    return { label: "Excellent", status: "Highly Suitable", class: "good" };
-  } else if (score >= 60) {
-    return { label: "Good", status: "Suitable", class: "good" };
-  } else if (score >= 40) {
-    return { label: "Fair", status: "Moderate", class: "moderate" };
-  } else {
-    return { label: "Challenging", status: "Difficult", class: "poor" };
-  }
+  if (score >= 80) return { label: "Excellent", status: "Highly Suitable", class: "good" };
+  if (score >= 60) return { label: "Good", status: "Suitable", class: "good" };
+  if (score >= 40) return { label: "Fair", status: "Moderate", class: "moderate" };
+  return { label: "Challenging", status: "Difficult", class: "poor" };
 }
 
-/* Generate alternative crops */
-function generateAlternatives(mainCrop, inputs) {
-  const alternatives = [];
-
-  // Logic to suggest alternatives based on similar conditions
-  Object.keys(cropDatabase).forEach(crop => {
-    if (crop !== mainCrop && alternatives.length < 5) {
-      alternatives.push(crop);
-    }
-  });
-
-  if (alternatives.length > 0) {
-    alternativesList.innerHTML = alternatives
-      .map(crop => {
-        const info = cropDatabase[crop];
-        return `
-          <div class="alternative-chip">
-            <span class="chip-icon">${info.icon}</span>
-            <span>${info.name}</span>
-          </div>
-        `;
-      })
-      .join("");
-    alternativesSection.classList.remove("hide");
-  }
-}
-
-/* Generate insights */
-function generateInsights(cropInfo, inputs, confidence) {
+function generateInsights(submitted) {
   const insights = [];
+  if (submitted.ph < 5.5) insights.push("🧪 Soil is acidic — consider lime application to raise pH levels.");
+  else if (submitted.ph > 7.5) insights.push("🧪 Soil is alkaline — sulfur or organic amendments may help lower pH.");
 
-  // Confidence-based insight
-  if (confidence >= 0.8) {
-    insights.push(`✅ High confidence prediction - ${cropInfo.name} is highly recommended for your conditions.`);
-  } else if (confidence >= 0.6) {
-    insights.push(`📊 Moderate confidence - ${cropInfo.name} should perform well with proper management.`);
-  } else {
-    insights.push(`⚠️ Lower confidence - Consider consulting local agricultural experts for best results.`);
+  const total = submitted.N + submitted.P + submitted.K;
+  if (total > 0 && submitted.N / total > 0.5) {
+    insights.push("🌱 High nitrogen share detected — supports strong vegetative growth.");
   }
-
-  // pH insights
-  if (inputs.ph < 5.5) {
-    insights.push("🧪 Soil is acidic - consider lime application to raise pH levels.");
-  } else if (inputs.ph > 7.5) {
-    insights.push("🧪 Soil is alkaline - sulfur amendments may help lower pH.");
+  if (submitted.temperature > 30) {
+    insights.push("🌡️ High temperature zone — monitor soil moisture and schedule irrigation accordingly.");
   }
-
-  // NPK insights
-  const nRatio = inputs.N / (inputs.N + inputs.P + inputs.K);
-  if (nRatio > 0.5) {
-    insights.push("🌱 High nitrogen content detected - excellent for leafy growth.");
-  }
-
-  // Climate insights
-  if (inputs.temperature > 30) {
-    insights.push("🌡️ High temperature zone - ensure adequate irrigation during peak summer.");
-  }
-
-  if (inputs.rainfall > 200) {
-    insights.push("🌧️ High rainfall area - good drainage is essential to prevent waterlogging.");
+  if (submitted.rainfall > 200) {
+    insights.push("🌧️ High rainfall area — ensure adequate drainage to avoid waterlogging.");
   }
 
   if (insights.length > 0) {
-    insightsList.innerHTML = insights
-      .map(text => `<div class="insight-item">${text}</div>`)
-      .join("");
+    insightsList.replaceChildren(...insights.map(text => {
+      const item = document.createElement("div");
+      item.className = "insight-item";
+      item.textContent = text;
+      return item;
+    }));
     insightsSection.classList.remove("hide");
+  } else {
+    insightsList.replaceChildren();
+    insightsSection.classList.add("hide");
   }
 }
 
-/* Display input parameters */
-function displayParameters(inputs) {
-  $("displayN").textContent = inputs.N.toFixed(1);
-  $("displayP").textContent = inputs.P.toFixed(1);
-  $("displayK").textContent = inputs.K.toFixed(1);
-  $("displayTemp").textContent = inputs.temperature.toFixed(1) + "°C";
-  $("displayHumidity").textContent = inputs.humidity.toFixed(1) + "%";
-  $("displayPH").textContent = inputs.ph.toFixed(1);
-  $("displayRainfall").textContent = inputs.rainfall.toFixed(1) + "mm";
-
+function displayParameters(submitted) {
+  $("displayN").textContent = `${submitted.N.toFixed(1)} kg/ha`;
+  $("displayP").textContent = `${submitted.P.toFixed(1)} kg/ha`;
+  $("displayK").textContent = `${submitted.K.toFixed(1)} kg/ha`;
+  $("displayTemp").textContent = `${submitted.temperature.toFixed(1)}°C`;
+  $("displayHumidity").textContent = `${submitted.humidity.toFixed(1)}%`;
+  $("displayPH").textContent = submitted.ph.toFixed(1);
+  $("displayRainfall").textContent = `${submitted.rainfall.toFixed(1)} mm`;
   parametersDisplay.classList.remove("hide");
 }
 
-/* Calculate confidence score */
-function calculateConfidence(inputs) {
-  // Simple heuristic based on balanced conditions
-  let score = 0.5;
-
-  // Balanced NPK increases confidence
-  const total = inputs.N + inputs.P + inputs.K;
-  const balance = Math.min(inputs.N, inputs.P, inputs.K) / (total / 3);
-  score += balance * 0.2;
-
-  // Optimal pH
-  if (inputs.ph >= 6.0 && inputs.ph <= 7.5) score += 0.15;
-
-  // Moderate conditions
-  if (inputs.temperature >= 15 && inputs.temperature <= 35) score += 0.1;
-  if (inputs.humidity >= 40 && inputs.humidity <= 80) score += 0.05;
-
-  return Math.min(score, 0.99);
-}
-
-/* Get suitability label */
-function getSuitabilityLabel(confidence) {
-  if (confidence >= 0.8) return "Excellent";
-  if (confidence >= 0.6) return "Good";
-  if (confidence >= 0.4) return "Fair";
-  return "Moderate";
-}
-
-/* Handle clear */
 function handleClear() {
   predictForm.reset();
   emptyState.classList.remove("hide");
@@ -496,42 +391,34 @@ function handleClear() {
   soilAnalysis.classList.add("hide");
   insightsSection.classList.add("hide");
   alternativesSection.classList.add("hide");
+  heroCropImg.hidden = true;
+  heroCropImg.removeAttribute("src");
+  $("confidenceBar").style.width = "0%";
 
-  confidenceBadge.innerHTML = `
-    <span class="badge-icon">🎯</span>
-    <span>— Confidence</span>
-  `;
-
+  confidenceBadge.innerHTML = `<span class="badge-icon">🎯</span><span>— Confidence</span>`;
   $("cropDetailName").textContent = "No crop selected";
-  $("cropDetailDesc").textContent = "Recommendation will appear here after analysis.";
-  $("cropDetailImg").src = "";
+  $("cropDetailDesc").textContent = "Recommendation details and optimal conditions will appear here after analysis.";
+  $("cropDetailPlaceholder").textContent = "🌾";
+  $("cropDetailImg").removeAttribute("src");
+  $("cropDetailImg").hidden = true;
 
-  toast("Form cleared");
+  toast("Form cleared.");
 }
 
-/* Handle export */
 function handleExport() {
   if (!currentPrediction) {
     toast("No prediction to export. Run analysis first.", true);
     return;
   }
 
-  const cropName = (currentPrediction.recommendations?.[0]?.crop || currentPrediction.prediction || currentPrediction.crop || "Unknown").toLowerCase();
-  const cropInfo = cropDatabase[cropName] || { name: cropName };
-
+  const rawCrop = currentPrediction.recommendations?.[0]?.crop || "Unknown";
+  const cropInfo = lookupCrop(rawCrop);
   const exportData = {
     timestamp: new Date().toISOString(),
     recommended_crop: cropInfo.name,
     all_recommendations: currentPrediction.recommendations || [],
     inputs: currentPrediction.inputs,
-    confidence: currentPrediction.recommendations?.[0]?.confidence || calculateConfidence(currentPrediction.inputs) * 100,
-    analysis: {
-      npk_ratio: `${currentPrediction.inputs.N}:${currentPrediction.inputs.P}:${currentPrediction.inputs.K}`,
-      ph: currentPrediction.inputs.ph,
-      temperature: currentPrediction.inputs.temperature,
-      humidity: currentPrediction.inputs.humidity,
-      rainfall: currentPrediction.inputs.rainfall
-    }
+    confidence: currentPrediction.recommendations[0].confidence
   };
 
   const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: "application/json" });
@@ -544,22 +431,17 @@ function handleExport() {
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 
-  toast("Results exported successfully! 📥");
+  toast("Recommendation report exported.");
 }
 
-/* Show/hide loading */
 function showLoading(show = true) {
   loadingOverlay.classList.toggle("hide", !show);
 }
 
-/* Toast notifications */
 function toast(msg, bad = false) {
   const n = document.createElement("div");
   n.className = bad ? "toast error" : "toast";
   n.textContent = msg;
   toaster.appendChild(n);
-  setTimeout(() => {
-    n.style.animation = "slideInRight 0.4s ease-out reverse";
-    setTimeout(() => n.remove(), 400);
-  }, 3500);
+  setTimeout(() => n.remove(), 3400);
 }

@@ -1,123 +1,128 @@
-# utils/weather_utils.py
+"""OpenWeather HTTP integration. Never include the credential in returned errors."""
+from datetime import datetime, timezone, timedelta
+
 import requests
-import numpy as np
-from config.settings import OWM_API_KEY
+from fastapi import HTTPException
 
-USER_AGENT = "FutureCrop-Backend/1.0"
+from ..config.settings import openweather_api_key
+from ..train_rain import DIRECTIONS
 
-
-def city_to_latlon(city_name: str):
-    url = "https://nominatim.openstreetmap.org/search"
-    params = {"q": city_name, "format": "json", "limit": 1}
-    r = requests.get(url, params=params, headers={"User-Agent": USER_AGENT}, timeout=10)
-    r.raise_for_status()
-    data = r.json()
-    if not data:
-        raise ValueError(f"City not found: {city_name}")
-    return float(data[0]["lat"]), float(data[0]["lon"])
+BASE = "https://api.openweathermap.org"
 
 
-def deg_to_compass(deg):
+def get_openweather(endpoint, **params):
+    key = openweather_api_key()
+    if not key:
+        raise HTTPException(503, "OpenWeather is unavailable because its API key is missing.")
     try:
-        deg = float(deg)
-    except:
-        return "N"
-    dirs = [
-        "N",
-        "NNE",
-        "NE",
-        "ENE",
-        "E",
-        "ESE",
-        "SE",
-        "SSE",
-        "S",
-        "SSW",
-        "SW",
-        "WSW",
-        "W",
-        "WNW",
-        "NW",
-        "NNW",
-    ]
-    ix = int((deg / 22.5) + 0.5) % 16
-    return dirs[ix]
+        response = requests.get(BASE + endpoint, params={**params, "appid": key}, timeout=(3, 6))
+    except requests.Timeout:
+        raise HTTPException(504, "OpenWeather timed out.") from None
+    except requests.RequestException:
+        raise HTTPException(502, "Could not reach OpenWeather.") from None
 
-
-def classify_rainfall_intensity(mm_hr):
-    """
-    Classifies rainfall intensity by mm/hr.
-    """
-    if mm_hr is None:
-        return "No Rain"
-
+    if response.status_code in (401, 403):
+        raise HTTPException(503, "OpenWeather rejected the configured API key or subscription.")
+    if response.status_code == 404:
+        raise HTTPException(404, "Location unavailable from OpenWeather.")
+    if response.status_code == 429:
+        raise HTTPException(429, "OpenWeather rate limit reached. Try again later.")
+    if not response.ok:
+        raise HTTPException(502, "OpenWeather returned an upstream error.")
     try:
-        mm = float(mm_hr)
-    except:
-        return "No Rain"
-
-    if mm <= 0:
-        return "No Rain"
-    elif mm <= 2.5:
-        return "Light Rain"
-    elif mm <= 7.5:
-        return "Moderate Rain"
-    elif mm <= 50:
-        return "Heavy Rain"
-    else:
-        return "Violent Rain"
+        return response.json()
+    except ValueError:
+        raise HTTPException(502, "OpenWeather returned an unreadable response.") from None
 
 
-def fetch_openweather(lat, lon, api_key=OWM_API_KEY):
-    """
-    Fetch LIVE weather from OpenWeather including rainfall intensity.
-    """
-    url = "https://api.openweathermap.org/data/2.5/weather"
-    params = {"lat": lat, "lon": lon, "appid": api_key, "units": "metric"}
-
-    r = requests.get(url, params=params, headers={"User-Agent": USER_AGENT}, timeout=10)
-    r.raise_for_status()
-
-    d = r.json()
-
-    # rainfall info (free tier)
-    rain_1h = None
-    if "rain" in d:
-        rain_1h = d["rain"].get("1h") or d["rain"].get("3h")
-
-    return {
-        "Temp": d["main"]["temp"],
-        "MinTemp": d["main"]["temp_min"],
-        "MaxTemp": d["main"]["temp_max"],
-        "Humidity": d["main"]["humidity"],
-        "Pressure": d["main"]["pressure"],
-        "WindGustSpeed": d["wind"].get("speed", 0),
-        "WindGustDir": deg_to_compass(d["wind"].get("deg", 0)),
-        "feels_like": d["main"]["feels_like"],
-        "description": d["weather"][0]["description"],
-        "country": d["sys"]["country"],
-        # UTC timestamps (seconds)
-        "sunrise": d["sys"].get("sunrise"),
-        "sunset": d["sys"].get("sunset"),
-        # timezone offset in seconds (as provided by /weather)
-        "timezone": d.get("timezone", 0),
-        # current observation dt (UTC seconds)
-        "dt": d.get("dt"),
-        "rainfall_mm": rain_1h,
-        "rainfall_category": classify_rainfall_intensity(rain_1h),
-    }
+def city_to_latlon(city):
+    locations = get_openweather("/geo/1.0/direct", q=city, limit=1)
+    if locations == []:
+        raise HTTPException(404, "City not found. Try entering the city and country code.")
+    try:
+        location = locations[0]
+        return float(location["lat"]), float(location["lon"]), location["name"]
+    except (TypeError, ValueError, KeyError, IndexError):
+        raise HTTPException(502, "OpenWeather returned an invalid location.") from None
 
 
-def prepare_lag_features(weather: dict):
-    """
-    Prepare lag features for 5-step forecasting.
-    """
-    temp = weather.get("Temp", 0.0)
-    hum = weather.get("Humidity", 0.0)
-    pressure = weather.get("Pressure", 0.0)
+def local_timestamp(timestamp, offset):
+    return datetime.fromtimestamp(timestamp, timezone(timedelta(seconds=offset)))
 
-    temp_lags = [float(temp)] * 6
-    hum_lags = [float(hum)] * 6
-    pressure_lags = [float(pressure)] * 6
 
-    return np.array(temp_lags + hum_lags + pressure_lags, dtype=float)
+def time_fields(timestamp, offset):
+    stamp = local_timestamp(timestamp, offset)
+    return {"time": stamp.strftime("%I:%M %p"), "date": stamp.strftime("%d %b %Y"),
+            "day": stamp.strftime("%A"), "timestamp": stamp.isoformat()}
+
+
+def rainfall_rate(rate):
+    if rate is None:
+        return None
+    for maximum, label in [(0, "No rain"), (2.5, "Light rain"), (7.5, "Moderate rain"), (50, "Heavy rain")]:
+        if rate <= maximum:
+            return label
+    return "Violent rain"
+
+
+def current_weather(lat, lon):
+    data = get_openweather("/data/2.5/weather", lat=lat, lon=lon, units="metric")
+    try:
+        main = data["main"]
+        wind = data.get("wind", {})
+        system = data.get("sys", {})
+        rain = data.get("rain", {})
+        hours = 1 if "1h" in rain else 3 if "3h" in rain else None
+        amount = None if hours is None else float(rain[f"{hours}h"])
+        offset = data.get("timezone", 0)
+        direction = wind.get("deg")
+        return {
+            "country": system.get("country"),
+            "current_datetime": time_fields(data["dt"], offset),
+            "current": {
+                "Temp": main["temp"], "MinTemp": main.get("temp_min"), "MaxTemp": main.get("temp_max"),
+                "Humidity": main["humidity"], "Pressure": main["pressure"], "feels_like": main.get("feels_like"),
+                "wind_speed_m_s": wind.get("speed"), "wind_gust_m_s": wind.get("gust"),
+                "wind_direction": None if direction is None else DIRECTIONS[int((direction / 22.5) + .5) % 16],
+                "description": data["weather"][0]["description"],
+                "sunrise": time_fields(system["sunrise"], offset)["time"] if system.get("sunrise") else None,
+                "sunset": time_fields(system["sunset"], offset)["time"] if system.get("sunset") else None,
+                "precipitation_mm": amount,
+                "precipitation_period_hours": hours,
+                "rain_intensity": rainfall_rate(amount / hours) if hours else None,
+            },
+        }
+    except (ValueError, TypeError, KeyError, IndexError, OverflowError):
+        raise HTTPException(502, "OpenWeather returned incomplete current conditions.") from None
+
+
+def forecast_weather(lat, lon):
+    data = get_openweather("/data/2.5/forecast", lat=lat, lon=lon, units="metric", cnt=5)
+    try:
+        offset = data["city"].get("timezone", 0)
+        forecast = []
+        for item in data["list"]:
+            clock = time_fields(item["dt"], offset)
+            forecast.append({
+                **clock, "hour": clock["time"], "temperature": item["main"]["temp"],
+                "humidity": item["main"]["humidity"], "pressure": item["main"]["pressure"],
+                "description": item["weather"][0]["description"], "wind_speed_m_s": item.get("wind", {}).get("speed"),
+                "precipitation_probability": item.get("pop"),
+                "precipitation_mm_3h": item.get("rain", {}).get("3h"),
+            })
+        if not forecast:
+            raise ValueError("empty forecast")
+        return forecast
+    except (ValueError, TypeError, KeyError, IndexError, OverflowError):
+        raise HTTPException(502, "OpenWeather returned an invalid forecast.") from None
+
+
+def fetch_aqi(lat, lon):
+    try:
+        data = get_openweather("/data/2.5/air_pollution", lat=lat, lon=lon)["list"][0]
+        index = data["main"]["aqi"]
+        statuses = {1: "good", 2: "fair", 3: "moderate", 4: "poor", 5: "very poor"}
+        return {"index": index, "status": statuses[index], "pm25": data["components"].get("pm2_5"),
+                "pm10": data["components"].get("pm10"), "o3": data["components"].get("o3")}
+    except (HTTPException, KeyError, TypeError, IndexError):
+        return None

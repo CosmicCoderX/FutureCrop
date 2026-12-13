@@ -1,120 +1,229 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FutureCrop AI - Weather Intelligence</title>
-    <link rel="icon" type="image/png" href="/images/AgriSenseLogo.png" />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="weather_style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FutureCrop AI • Weather Intelligence</title>
+  <link rel="icon" type="image/png" href="/images/AgriSenseLogo.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./weather_style.css?v=20261213" />
 </head>
 <body>
-    <!-- Background Video -->
-    <video id="bgVideo" autoplay muted loop playsinline></video>
-    
-    <!-- Animated Particle Canvas -->
-    <canvas id="bgCanvas"></canvas>
-    
-    <div class="overlay"></div>
-    
-    <div class="loading" id="loading">
-        <div class="loader"></div>
+  <!-- Background Video & Animated Particle Canvas -->
+  <video id="bgVideo" autoplay muted loop playsinline></video>
+  <canvas id="bgCanvas"></canvas>
+  <div class="overlay"></div>
+
+  <div class="loading" id="loading">
+    <div class="loader"></div>
+  </div>
+
+  <header class="weather-topbar glass">
+    <a class="logo-section" href="../index.html" title="Back to FutureCrop AI Home">
+      <span class="logo-dot"></span>
+      <div class="logo-text">
+        <h3>FutureCrop AI</h3>
+        <p>Weather Intelligence &amp; Rain ML</p>
+      </div>
+    </a>
+
+    <button id="weatherMenuToggle" class="weather-menu-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false">☰</button>
+
+    <div class="topbar-right" id="weatherNavMenu">
+      <nav class="page-nav" aria-label="FutureCrop modules">
+        <a href="../index.html" class="nav-pill">Home</a>
+        <a href="../CropRecommendationPage/crop_index.html" class="nav-pill">Crop AI</a>
+        <a href="../PricePredictionPage/price_index.html" class="nav-pill">Market Prices</a>
+        <a href="./weather_index.html" class="nav-pill active" aria-current="page">Weather</a>
+      </nav>
+      <div class="api-pill" id="apiBadge">
+        <span class="api-dot" id="apiStatusDot"></span>
+        <span id="apiStatus">Checking…</span>
+      </div>
     </div>
+  </header>
 
-    <div class="container">
-        <!-- Left Panel -->
-        <div class="left-panel glass">
-            <div class="logo-section" style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px;">
-                <span class="logo-dot"></span>
-                <div class="logo-text">
-                    <h3>FutureCrop AI</h3>
-                    <p>Weather Intelligence System</p>
-                </div>
-            </div>
+  <main class="container">
+    <!-- Left Panel: Live Weather -->
+    <section class="left-panel glass" aria-label="Current weather conditions">
+      <div class="search-box">
+        <input id="cityInput" type="search" aria-label="City or city and country code" maxlength="120" placeholder="Enter city (e.g., Delhi,IN or Mumbai)" />
+        <button id="searchBtn" type="button">Search</button>
+      </div>
 
-            <div class="search-box">
-                <input id="cityInput" type="text" placeholder="Search for a city..." />
-                <button id="searchBtn">Search</button>
-            </div>
+      <div class="city-chips" aria-label="Quick city searches">
+        <button type="button" class="city-chip" data-city="Delhi,IN">Delhi</button>
+        <button type="button" class="city-chip" data-city="Mumbai,IN">Mumbai</button>
+        <button type="button" class="city-chip" data-city="Bengaluru,IN">Bengaluru</button>
+        <button type="button" class="city-chip" data-city="Pune,IN">Pune</button>
+        <button type="button" class="city-chip" data-city="Lucknow,IN">Lucknow</button>
+      </div>
 
-            <div class="location-block">
-                <h1 id="cityName">—</h1>
-                <div class="country" id="countryName">
-                    <span>📍</span>
-                    <span>—</span>
-                </div>
-                <div class="local-time" id="localTime">—</div>
-            </div>
+      <p id="currentStatus" class="status-banner" role="status"></p>
 
-            <div class="current-weather-block">
-                <div class="weather-icon-wrapper">
-                    <!-- This will be replaced by animated icon or emoji -->
-                    <img id="mainIcon" class="weather-icon" src="" alt="Weather Icon" style="display: none;">
-                    <div id="weatherIconEmoji" class="weather-icon-emoji">☀️</div>
-                </div>
-                <div class="temp-main" id="mainTemp">—°C</div>
-                <div class="desc" id="description">—</div>
-                
-                <div class="sun-times">
-                    <div class="sun-time-item">
-                        <span>🌅</span>
-                        <span id="sunrise">—</span>
-                    </div>
-                    <div class="sun-time-item">
-                        <span>🌇</span>
-                        <span id="sunset">—</span>
-                    </div>
-                </div>
-            </div>
+      <div class="location-block">
+        <h1 id="cityName">—</h1>
+        <div class="country" id="countryName">
+          <span>📍</span>
+          <span>Search a city for live conditions</span>
+        </div>
+        <div class="local-time" id="localTime">—</div>
+      </div>
 
-            <div class="details-grid">
-                <div class="detail-item glass">
-                    <h4>💧 Humidity</h4>
-                    <p id="humidity">—%</p>
-                </div>
-                <div class="detail-item glass">
-                    <h4>🌡️ Pressure</h4>
-                    <p id="pressure">— hPa</p>
-                </div>
-                <div class="detail-item glass">
-                    <h4>💨 Wind Speed</h4>
-                    <p id="wind">— km/h</p>
-                </div>
-                <div class="detail-item glass">
-                    <h4>🌧️ Rain Intensity</h4>
-                    <p id="rainIntensity">—</p>
-                </div>
-                <div class="detail-item glass">
-                    <h4>☔ Rain Tomorrow</h4>
-                    <p id="rainTomorrow">—</p>
-                </div>
-                <div class="detail-item glass">
-                    <h4>🏭 Air Quality</h4>
-                    <p id="aqiValue">—</p>
-                </div>
-            </div>
+      <div class="current-weather-block">
+        <div class="weather-icon-wrapper">
+          <img id="mainIcon" class="weather-icon" alt="Weather Icon" style="display: none;">
+          <div id="weatherIconEmoji" class="weather-icon-emoji">☀️</div>
+        </div>
+        <div class="temp-main" id="mainTemp">—°C</div>
+        <div class="desc" id="description">—</div>
+
+        <div class="sun-times">
+          <div class="sun-time-item">
+            <span>🌅</span>
+            <span>Sunrise <strong id="sunrise">—</strong></span>
+          </div>
+          <div class="sun-time-item">
+            <span>🌇</span>
+            <span>Sunset <strong id="sunset">—</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="details-grid">
+        <div class="detail-item">
+          <h4>💧 Humidity</h4>
+          <p id="humidity">—%</p>
+        </div>
+        <div class="detail-item">
+          <h4>🌡️ Pressure</h4>
+          <p id="pressure">— hPa</p>
+        </div>
+        <div class="detail-item">
+          <h4>💨 Wind Speed</h4>
+          <p id="wind">— km/h</p>
+        </div>
+        <div class="detail-item">
+          <h4>🌡️ Feels Like</h4>
+          <p id="feelsLike">—°C</p>
+        </div>
+        <div class="detail-item">
+          <h4>🌧️ Rain Intensity</h4>
+          <p id="rainIntensity">—</p>
+          <small id="rainAmount" class="rain-amount"></small>
+        </div>
+        <div class="detail-item">
+          <h4>🏭 Air Quality</h4>
+          <p id="aqiValue">—</p>
+        </div>
+      </div>
+
+      <div class="rain-summary-card" id="rainSummaryCard">
+        <div>
+          <div class="rain-summary-label">Next-Day Rain Estimate (ML)</div>
+          <div class="rain-summary-value" id="rainTomorrowSummary">Search a city or submit readings</div>
+        </div>
+        <span class="rain-summary-badge" id="rainSummaryBadge">—</span>
+      </div>
+    </section>
+
+    <!-- Right Panel: Forecast, Rain ML & Trend -->
+    <div class="right-panel">
+      <section class="forecast-section glass" aria-labelledby="owmForecastHeading">
+        <div class="section-header">
+          <div>
+            <h2 id="owmForecastHeading">OpenWeather Forecast · 3-hour intervals</h2>
+            <p class="muted tiny">Upcoming intervals with temperature, humidity, and precipitation</p>
+          </div>
+          <span class="section-pill">Live Provider</span>
+        </div>
+        <p id="forecastStatus" class="status-banner" role="status"></p>
+        <div class="forecast-cards" id="forecastCards">
+          <div class="forecast-empty">Search a city on the left to load upcoming 3-hour weather intervals.</div>
+        </div>
+      </section>
+
+      <section class="forecast-section glass" aria-labelledby="rainMlHeading">
+        <div class="section-header">
+          <div>
+            <h2 id="rainMlHeading">Rain Tomorrow · ML Estimate</h2>
+            <p class="section-subtitle" id="rainMeta">
+              Automatically runs after a city search using live weather data, or test custom station inputs below.
+            </p>
+          </div>
+          <div class="rain-header-actions">
+            <button type="button" class="sample-pill" data-rain-preset="rainy">🌧️ Rainy Sample</button>
+            <button type="button" class="sample-pill" data-rain-preset="dry">☀️ Dry Sample</button>
+            <span class="section-pill" id="rainSourceBadge">Auto + Manual</span>
+          </div>
         </div>
 
-        <!-- Right Panel -->
-        <div class="right-panel">
-            <div class="forecast-section glass">
-                <div class="section-header">
-                    <h2>Next 5 Hours Forecast</h2>
-                </div>
-                <div class="forecast-cards" id="forecastCards"></div>
-            </div>
+        <form id="rainForm">
+          <div class="rain-form-grid">
+            <label class="rain-field">
+              <span>Daily minimum (°C)</span>
+              <input name="MinTemp" type="number" required min="-50" max="60" step="any" placeholder="e.g., 13.7">
+            </label>
+            <label class="rain-field">
+              <span>Daily maximum (°C)</span>
+              <input name="MaxTemp" type="number" required min="-50" max="65" step="any" placeholder="e.g., 23.4">
+            </label>
+            <label class="rain-field">
+              <span>Observed temp (°C)</span>
+              <input name="Temp" type="number" required min="-50" max="65" step="any" placeholder="e.g., 20.2">
+            </label>
+            <label class="rain-field">
+              <span>Humidity (%)</span>
+              <input name="Humidity" type="number" required min="0" max="100" step="any" placeholder="e.g., 69">
+            </label>
+            <label class="rain-field">
+              <span>Pressure (hPa)</span>
+              <input name="Pressure" type="number" required min="800" max="1100" step="any" placeholder="e.g., 1007.2">
+            </label>
+            <label class="rain-field">
+              <span>Maximum gust (km/h)</span>
+              <input name="WindGustSpeed" type="number" required min="0" max="250" step="any" placeholder="e.g., 35">
+            </label>
+            <label class="rain-field">
+              <span>Gust direction</span>
+              <select name="WindGustDir" required>
+                <option value="">Select</option>
+                <option>N</option><option>NNE</option><option>NE</option><option>ENE</option>
+                <option>E</option><option>ESE</option><option>SE</option><option>SSE</option>
+                <option>S</option><option>SSW</option><option>SW</option><option>WSW</option>
+                <option>W</option><option>WNW</option><option>NW</option><option>NNW</option>
+              </select>
+            </label>
+          </div>
+          <div class="rain-actions">
+            <button id="rainSubmit" type="submit">Estimate Rain Tomorrow</button>
+            <p id="rainTomorrow" class="rain-result" role="status"></p>
+          </div>
+        </form>
+      </section>
 
-            <div class="chart-section glass">
-                <div class="section-header">
-                    <h2>Temperature Trend Analysis</h2>
-                </div>
-                <canvas id="tempChart"></canvas>
-            </div>
+      <section class="chart-section glass" aria-labelledby="tempTrendHeading">
+        <div class="section-header">
+          <div>
+            <h2 id="tempTrendHeading">OpenWeather Temperature Trend</h2>
+            <p class="muted tiny">Projected temperature trajectory across upcoming 3-hour intervals</p>
+          </div>
+          <span class="section-pill">°C</span>
         </div>
+        <div class="chart-wrap">
+          <canvas id="tempChart" aria-label="Temperature trend chart" role="img"></canvas>
+          <div id="tempChartEmpty" class="chart-empty">
+            <span>📈</span>
+            <p>Search a city to plot the 3-hour temperature trend.</p>
+          </div>
+        </div>
+      </section>
     </div>
+  </main>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-    <script src="weather_app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script src="../api-config.js"></script>
+  <script src="./weather_app.js?v=20261213"></script>
 </body>
 </html>

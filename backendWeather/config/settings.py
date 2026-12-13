@@ -1,9 +1,10 @@
-# config/settings.py
-from dotenv import load_dotenv
 import os
+from pathlib import Path
 
-load_dotenv()  # loads variables from .env
+from dotenv import load_dotenv
 
-OWM_API_KEY = os.getenv("OWM_API_KEY", "")
-# NASA POWER doesn't require a key, but keep variable for future
-NASA_API_KEY = os.getenv("NASA_API_KEY", "")
+load_dotenv(Path(__file__).resolve().parents[1] / ".env.local")
+
+
+def openweather_api_key():
+    return os.getenv("OWM_API_KEY", "").strip()

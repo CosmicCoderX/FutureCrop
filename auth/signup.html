@@ -4,166 +4,201 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Create Account — Agrisense</title>
+  <title>Create Account — Future Crop AI · Agrisense</title>
   <link rel="icon" type="image/png" href="/images/AgriSenseLogo.png" />
-  <link rel="stylesheet" href="style.css" />
-  <!-- Add Google Fonts for better typography -->
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20261213b" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 </head>
 
 <body>
   <div id="vanta-bg"></div>
 
   <main class="center-wrap">
-    <section class="auth-card">
-      <div class="brand">
-        <div class="logo">🌱</div>
-        <h1>Join Agrisense</h1>
-        <p class="muted">Create your account to start smart farming</p>
+    <section class="auth-card auth-card-signup" aria-labelledby="signupHeading">
+      <div class="brand-bar">
+        <div class="brand-lockup">
+          <div class="brand-mark">
+            <img src="/images/AgriSenseLogo.png" alt="Agrisense Logo" />
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">Future Crop AI</span>
+            <span class="brand-sub">Agrisense Platform</span>
+          </div>
+        </div>
+
+        <span class="brand-badge">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          Smart Farming
+        </span>
+      </div>
+
+      <nav class="auth-tabs" aria-label="Authentication mode">
+        <a href="login.html" class="auth-tab">Sign In</a>
+        <a href="signup.html" class="auth-tab active" aria-current="page">Create Account</a>
+      </nav>
+
+      <div class="card-header">
+        <h1 id="signupHeading">Create your account</h1>
+        <p class="muted">Join Agrisense for AI crop, price &amp; weather insights.</p>
       </div>
 
       <div class="actions">
-        <button id="googleSignUpBtn" class="btn btn-google full">
-          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path
-              d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z"
-              fill="#4285F4" />
-            <path
-              d="M9.003 18c2.43 0 4.467-.806 5.956-2.18L12.05 13.56c-.806.54-1.836.86-3.047.86-2.344 0-4.328-1.584-5.036-3.711H.96v2.332C2.44 15.983 5.485 18 9.003 18z"
-              fill="#34A853" />
-            <path
-              d="M3.964 10.712c-.18-.54-.282-1.117-.282-1.71 0-.593.102-1.17.282-1.71V4.96H.957C.347 6.175 0 7.55 0 9.002c0 1.452.348 2.827.957 4.042l3.007-2.332z"
-              fill="#FBBC05" />
-            <path
-              d="M9.003 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.464.891 11.426 0 9.003 0 5.485 0 2.44 2.017.96 4.958L3.967 7.29c.708-2.127 2.692-3.71 5.036-3.71z"
-              fill="#EA4335" />
+        <button id="googleSignUpBtn" type="button" class="btn btn-google full">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+            <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z" fill="#4285F4" />
+            <path d="M9.003 18c2.43 0 4.467-.806 5.956-2.18L12.05 13.56c-.806.54-1.836.86-3.047.86-2.344 0-4.328-1.584-5.036-3.711H.96v2.332C2.44 15.983 5.485 18 9.003 18z" fill="#34A853" />
+            <path d="M3.964 10.712c-.18-.54-.282-1.117-.282-1.71 0-.593.102-1.17.282-1.71V4.96H.957C.347 6.175 0 7.55 0 9.002c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05" />
+            <path d="M9.003 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.464.891 11.426 0 9.003 0 5.485 0 2.44 2.017.96 4.958L3.967 7.29c.708-2.127 2.692-3.71 5.036-3.71z" fill="#EA4335" />
           </svg>
-          Continue with Google
+          <span class="btn-text">Continue with Google</span>
+          <span class="btn-loader" aria-hidden="true"></span>
         </button>
 
-        <div class="divider"><span>OR</span></div>
+        <div class="divider"><span>or sign up with email</span></div>
       </div>
 
       <form id="signupForm" class="form">
         <div class="input-group">
-          <label class="label">Full Name</label>
+          <label class="label" for="signupName">Full name</label>
           <div class="input-wrapper">
-            <svg class="input-icon" width="20" height="20" viewBox="0 0 20 20" fill="none"
-              xmlns="http://www.w3.org/2000/svg">
-              <path
-                d="M10 10C12.7614 10 15 7.76142 15 5C15 2.23858 12.7614 0 10 0C7.23858 0 5 2.23858 5 5C5 7.76142 7.23858 10 10 10Z"
-                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="M17.5 20C17.5 16.134 14.142 13 10 13C5.858 13 2.5 16.134 2.5 20" stroke="currentColor"
-                stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            <svg class="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
             </svg>
-            <input type="text" id="signupName" class="input" placeholder="John Doe" required autocomplete="name">
+            <input type="text" id="signupName" class="input" placeholder="Aarav Patel" required autocomplete="name">
           </div>
         </div>
 
         <div class="input-group">
-          <label class="label">Email Address</label>
+          <label class="label" for="signupEmail">Email address</label>
           <div class="input-wrapper">
-            <svg class="input-icon" width="20" height="20" viewBox="0 0 20 20" fill="none"
-              xmlns="http://www.w3.org/2000/svg">
-              <path
-                d="M3.33334 3.33334H16.6667C17.5833 3.33334 18.3333 4.08334 18.3333 5.00001V15C18.3333 15.9167 17.5833 16.6667 16.6667 16.6667H3.33334C2.41668 16.6667 1.66668 15.9167 1.66668 15V5.00001C1.66668 4.08334 2.41668 3.33334 3.33334 3.33334Z"
-                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-              <path d="M18.3333 5L10 10.8333L1.66666 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
-                stroke-linejoin="round" />
+            <svg class="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="20" height="16" x="2" y="4" rx="2" />
+              <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
             </svg>
-            <input type="email" id="signupEmail" class="input" placeholder="you@example.com" required
-              autocomplete="email">
+            <input type="email" id="signupEmail" class="input" placeholder="you@example.com" required autocomplete="email">
           </div>
         </div>
 
         <div class="input-group">
-          <label class="label">Password</label>
+          <div class="label-row">
+            <label class="label" for="signupPassword">Password</label>
+            <div class="strength-inline" id="passwordStrength" data-score="0" aria-live="polite">
+              <div class="strength-bars" aria-hidden="true">
+                <span class="strength-bar"></span>
+                <span class="strength-bar"></span>
+                <span class="strength-bar"></span>
+                <span class="strength-bar"></span>
+              </div>
+              <span class="strength-label" id="strengthLabel">Min 6 chars</span>
+            </div>
+          </div>
           <div class="input-wrapper">
-            <svg class="input-icon" width="20" height="20" viewBox="0 0 20 20" fill="none"
-              xmlns="http://www.w3.org/2000/svg">
-              <path
-                d="M15.8333 9.16667H4.16667C3.24619 9.16667 2.5 9.91286 2.5 10.8333V16.6667C2.5 17.5871 3.24619 18.3333 4.16667 18.3333H15.8333C16.7538 18.3333 17.5 17.5871 17.5 16.6667V10.8333C17.5 9.91286 16.7538 9.16667 15.8333 9.16667Z"
-                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-              <path
-                d="M5.83334 9.16667V5.83333C5.83334 4.72826 6.27233 3.66846 7.05373 2.88706C7.83513 2.10565 8.89493 1.66667 10 1.66667C11.1051 1.66667 12.1649 2.10565 12.9463 2.88706C13.7277 3.66846 14.1667 4.72826 14.1667 5.83333V9.16667"
-                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            <svg class="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="18" height="11" x="3" y="11" rx="2" ry="2" />
+              <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
-            <input type="password" id="signupPassword" class="input" placeholder="••••••••" required
-              autocomplete="new-password">
-            <button type="button" class="password-toggle" id="passwordToggle1" aria-label="Toggle password visibility">
-              <svg class="eye-icon" width="20" height="20" viewBox="0 0 20 20" fill="none"
-                xmlns="http://www.w3.org/2000/svg">
-                <path
-                  d="M1.66666 10C1.66666 10 4.16666 4.16667 10 4.16667C15.8333 4.16667 18.3333 10 18.3333 10C18.3333 10 15.8333 15.8333 10 15.8333C4.16666 15.8333 1.66666 10 1.66666 10Z"
-                  stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                <path
-                  d="M10 12.5C11.3807 12.5 12.5 11.3807 12.5 10C12.5 8.61929 11.3807 7.5 10 7.5C8.61929 7.5 7.5 8.61929 7.5 10C7.5 11.3807 8.61929 12.5 10 12.5Z"
-                  stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            <input type="password" id="signupPassword" class="input has-toggle" placeholder="Create a password" required autocomplete="new-password">
+            <button type="button" class="password-toggle" id="passwordToggle1" aria-label="Show password" aria-pressed="false">
+              <svg class="eye-open" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <svg class="eye-off" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                <line x1="2" x2="22" y1="2" y2="22" />
               </svg>
             </button>
           </div>
         </div>
 
         <div class="input-group">
-          <label class="label">Confirm Password</label>
+          <div class="label-row">
+            <label class="label" for="signupConfirmPassword">Confirm password</label>
+            <span class="match-hint" id="matchHint" aria-live="polite"></span>
+          </div>
           <div class="input-wrapper">
-            <svg class="input-icon" width="20" height="20" viewBox="0 0 20 20" fill="none"
-              xmlns="http://www.w3.org/2000/svg">
-              <path
-                d="M15.8333 9.16667H4.16667C3.24619 9.16667 2.5 9.91286 2.5 10.8333V16.6667C2.5 17.5871 3.24619 18.3333 4.16667 18.3333H15.8333C16.7538 18.3333 17.5 17.5871 17.5 16.6667V10.8333C17.5 9.91286 16.7538 9.16667 15.8333 9.16667Z"
-                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-              <path
-                d="M5.83334 9.16667V5.83333C5.83334 4.72826 6.27233 3.66846 7.05373 2.88706C7.83513 2.10565 8.89493 1.66667 10 1.66667C11.1051 1.66667 12.1649 2.10565 12.9463 2.88706C13.7277 3.66846 14.1667 4.72826 14.1667 5.83333V9.16667"
-                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            <svg class="input-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10" />
+              <path d="m9 12 2 2 4-4" />
             </svg>
-            <input type="password" id="signupConfirmPassword" class="input" placeholder="••••••••" required
-              autocomplete="new-password">
-            <button type="button" class="password-toggle" id="passwordToggle2" aria-label="Toggle password visibility">
-              <svg class="eye-icon" width="20" height="20" viewBox="0 0 20 20" fill="none"
-                xmlns="http://www.w3.org/2000/svg">
-                <path
-                  d="M1.66666 10C1.66666 10 4.16666 4.16667 10 4.16667C15.8333 4.16667 18.3333 10 18.3333 10C18.3333 10 15.8333 15.8333 10 15.8333C4.16666 15.8333 1.66666 10 1.66666 10Z"
-                  stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                <path
-                  d="M10 12.5C11.3807 12.5 12.5 11.3807 12.5 10C12.5 8.61929 11.3807 7.5 10 7.5C8.61929 7.5 7.5 8.61929 7.5 10C7.5 11.3807 8.61929 12.5 10 12.5Z"
-                  stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+            <input type="password" id="signupConfirmPassword" class="input has-toggle" placeholder="Re-enter your password" required autocomplete="new-password">
+            <button type="button" class="password-toggle" id="passwordToggle2" aria-label="Show confirm password" aria-pressed="false">
+              <svg class="eye-open" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <svg class="eye-off" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+                <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+                <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+                <line x1="2" x2="22" y1="2" y2="22" />
               </svg>
             </button>
           </div>
         </div>
 
         <div class="input-group">
-          <label class="label">I am a</label>
-          <div class="input-wrapper">
-            <svg class="input-icon" width="20" height="20" viewBox="0 0 20 20" fill="none"
-              xmlns="http://www.w3.org/2000/svg">
-              <path
-                d="M16.6667 5.83333H3.33334C2.41286 5.83333 1.66667 6.57953 1.66667 7.5V15.8333C1.66667 16.7538 2.41286 17.5 3.33334 17.5H16.6667C17.5872 17.5 18.3333 16.7538 18.3333 15.8333V7.5C18.3333 6.57953 17.5872 5.83333 16.6667 5.83333Z"
-                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-              <path
-                d="M13.3333 17.5V4.16667C13.3333 3.72464 13.1577 3.30072 12.8452 2.98816C12.5326 2.67559 12.1087 2.5 11.6667 2.5H8.33334C7.89131 2.5 7.46739 2.67559 7.15483 2.98816C6.84227 3.30072 6.66667 3.72464 6.66667 4.16667V17.5"
-                stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
-            <select id="signupRole" class="input" style="padding-left: 44px;">
-              <option value="Farmer">Farmer</option>
-              <option value="Customer">Customer</option>
-              <option value="Dealer">Dealer</option>
-            </select>
+          <label class="label" id="roleGroupLabel" for="signupRole">I am a</label>
+          <select id="signupRole" class="sr-only-select" aria-hidden="true" tabindex="-1">
+            <option value="Farmer" selected>Farmer</option>
+            <option value="Customer">Customer</option>
+            <option value="Dealer">Dealer</option>
+          </select>
+          <div class="role-grid" role="radiogroup" aria-labelledby="roleGroupLabel">
+            <button type="button" class="role-pill active" data-role="Farmer" role="radio" aria-checked="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 20h10" />
+                <path d="M10 20c5.5-2.5.8-6.4 3-10" />
+                <path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8Z" />
+                <path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2Z" />
+              </svg>
+              <span>Farmer</span>
+            </button>
+            <button type="button" class="role-pill" data-role="Customer" role="radio" aria-checked="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+                <path d="M3 6h18" />
+                <path d="M16 10a4 4 0 0 1-8 0" />
+              </svg>
+              <span>Customer</span>
+            </button>
+            <button type="button" class="role-pill" data-role="Dealer" role="radio" aria-checked="false">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+                <rect width="20" height="14" x="2" y="6" rx="2" />
+              </svg>
+              <span>Dealer</span>
+            </button>
           </div>
         </div>
 
         <button type="submit" class="btn btn-primary full">
           <span class="btn-text">Create Account</span>
-          <span class="btn-loader"></span>
+          <svg class="btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14" />
+            <path d="m12 5 7 7-7 7" />
+          </svg>
+          <span class="btn-loader" aria-hidden="true"></span>
         </button>
       </form>
+
+      <div id="signupMessage" class="message" role="status" aria-live="polite"></div>
 
       <p class="signup-prompt">
         Already have an account? <a href="login.html" class="signup-link">Sign in</a>
       </p>
-
-      <div id="signupMessage" class="message"></div>
     </section>
+
+    <div class="platform-strip" aria-hidden="true">
+      <span>22 Crop Models</span>
+      <span class="platform-dot"></span>
+      <span>23 WPI Price Series</span>
+      <span class="platform-dot"></span>
+      <span>Live Weather &amp; Rain ML</span>
+    </div>
   </main>
 
   <!-- Libraries and scripts -->
@@ -178,8 +213,8 @@
   <script src="auth.js"></script>
 
   <script>
-    // Initialize Vanta background
-    VANTA.CELLS({
+    // Initialize Vanta background (preserved as-is)
+    window.VANTA?.CELLS({
       el: "#vanta-bg",
       mouseControls: true,
       touchControls: true,
@@ -193,31 +228,83 @@
     });
 
     // Password toggle functionality for both password fields
-    document.getElementById('passwordToggle1').addEventListener('click', function () {
-      const passwordInput = document.getElementById('signupPassword');
-      const eyeIcon = this.querySelector('.eye-icon');
+    function bindPasswordToggle(toggleId, inputId, labelSubject) {
+      const btn = document.getElementById(toggleId);
+      const input = document.getElementById(inputId);
+      if (!btn || !input) return;
+      btn.addEventListener('click', function () {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        this.setAttribute('aria-pressed', String(show));
+        this.setAttribute('aria-label', show ? `Hide ${labelSubject}` : `Show ${labelSubject}`);
+      });
+    }
 
-      if (passwordInput.type === 'password') {
-        passwordInput.type = 'text';
-        eyeIcon.style.opacity = '1';
-      } else {
-        passwordInput.type = 'password';
-        eyeIcon.style.opacity = '0.5';
-      }
+    bindPasswordToggle('passwordToggle1', 'signupPassword', 'password');
+    bindPasswordToggle('passwordToggle2', 'signupConfirmPassword', 'confirm password');
+
+    // Interactive role pill selector synced with #signupRole select
+    const roleSelect = document.getElementById('signupRole');
+    const rolePills = document.querySelectorAll('.role-pill');
+    rolePills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        const selected = pill.dataset.role;
+        if (roleSelect) roleSelect.value = selected;
+        rolePills.forEach((p) => {
+          const isMatch = p === pill;
+          p.classList.toggle('active', isMatch);
+          p.setAttribute('aria-checked', String(isMatch));
+        });
+      });
     });
 
-    document.getElementById('passwordToggle2').addEventListener('click', function () {
-      const passwordInput = document.getElementById('signupConfirmPassword');
-      const eyeIcon = this.querySelector('.eye-icon');
+    // Real-time password strength & confirmation match indicators
+    const pwdInput = document.getElementById('signupPassword');
+    const confirmInput = document.getElementById('signupConfirmPassword');
+    const strengthEl = document.getElementById('passwordStrength');
+    const strengthLabel = document.getElementById('strengthLabel');
+    const matchHint = document.getElementById('matchHint');
 
-      if (passwordInput.type === 'password') {
-        passwordInput.type = 'text';
-        eyeIcon.style.opacity = '1';
-      } else {
-        passwordInput.type = 'password';
-        eyeIcon.style.opacity = '0.5';
+    function scorePassword(value) {
+      if (!value) return 0;
+      let score = 0;
+      if (value.length >= 6) score++;
+      if (value.length >= 10) score++;
+      if (/[A-Z]/.test(value) && /[a-z]/.test(value)) score++;
+      if (/[0-9]/.test(value) || /[^A-Za-z0-9]/.test(value)) score++;
+      return Math.min(4, Math.max(1, score));
+    }
+
+    function updateMatchHint() {
+      if (!confirmInput || !matchHint || !pwdInput) return;
+      const confirmVal = confirmInput.value;
+      if (!confirmVal) {
+        matchHint.textContent = '';
+        matchHint.className = 'match-hint';
+        return;
       }
-    });
+      if (confirmVal === pwdInput.value) {
+        matchHint.textContent = 'Passwords match';
+        matchHint.className = 'match-hint match';
+      } else {
+        matchHint.textContent = 'Passwords do not match';
+        matchHint.className = 'match-hint mismatch';
+      }
+    }
+
+    if (pwdInput && strengthEl && strengthLabel) {
+      const labels = ['Min 6 chars', 'Weak', 'Fair', 'Good', 'Strong'];
+      pwdInput.addEventListener('input', () => {
+        const score = scorePassword(pwdInput.value);
+        strengthEl.dataset.score = String(score);
+        strengthLabel.textContent = labels[score];
+        updateMatchHint();
+      });
+    }
+
+    if (confirmInput) {
+      confirmInput.addEventListener('input', updateMatchHint);
+    }
   </script>
 </body>
 

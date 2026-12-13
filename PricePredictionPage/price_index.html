@@ -14,55 +14,80 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
   <!-- Styles & app -->
-  <link rel="stylesheet" href="./price_style.css" />
-  <script defer src="./price_app.js"></script>
+  <link rel="stylesheet" href="./price_style.css?v=20261213" />
+  <script defer src="../api-config.js"></script>
+  <script defer src="./price_app.js?v=20261213"></script>
 </head>
 
 <body class="dark">
+  <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
 
-  <aside class="sidebar" id="sidebar">
+  <aside class="sidebar" id="sidebar" aria-label="Market selection controls">
     <div class="sidebar-top">
-      <div class="logo">
+      <a class="logo" href="../index.html" title="Back to Future Crop AI Home">
         <span class="logo-dot"></span>
         <div>
           <div class="brand-name">Future Crop AI</div>
-          <div class="brand-sub">AI-powered market forecasts</div>
+          <div class="brand-sub">Observed market prices</div>
         </div>
-      </div>
+      </a>
+      <button id="sidebarClose" class="icon-btn small mobile-only" type="button" aria-label="Close menu">✕</button>
     </div>
 
     <nav class="controls card">
-      <h3 class="small-title">Prediction Parameters</h3>
+      <div class="controls-head">
+        <h3 class="small-title">Market Selection</h3>
+        <button id="sampleBtn" class="chip-btn" type="button" title="Load a sample mandi series">
+          <span>✨ Sample</span>
+        </button>
+      </div>
 
-      <label>Crop</label>
-      <select id="commodity" aria-label="Crop select">
-        <option>Loading…</option>
-      </select>
+      <div class="field-group">
+        <label for="commodity"><span class="step-num">1</span> Crop</label>
+        <select id="commodity" aria-label="Crop select">
+          <option>Loading…</option>
+        </select>
+      </div>
 
-      <label>Location (State)</label>
-      <select id="state" disabled>
-        <option>Select commodity first…</option>
-      </select>
+      <div class="field-group">
+        <label for="state"><span class="step-num">2</span> Location (State)</label>
+        <select id="state" disabled>
+          <option>Select commodity first…</option>
+        </select>
+      </div>
 
-      <label>Market</label>
-      <select id="market" disabled>
-        <option>Select state first…</option>
-      </select>
+      <div class="field-group">
+        <label for="district"><span class="step-num">3</span> District</label>
+        <select id="district" disabled><option>Select state first</option></select>
+      </div>
 
-      <label>Forecast Period</label>
-      <select id="forecastPeriod">
-        <option value="1">1 Month</option>
-        <option value="3">3 Months</option>
-        <option value="6">6 Months</option>
-        <option value="12" selected>12 Months</option>
-      </select>
+      <div class="field-group">
+        <label for="market"><span class="step-num">4</span> Market</label>
+        <select id="market" disabled><option>Select district first</option></select>
+      </div>
+
+      <div class="field-group">
+        <label for="variety"><span class="step-num">5</span> Variety</label>
+        <select id="variety" disabled><option>All varieties</option></select>
+      </div>
+
+      <label class="toggle-row" for="historicalReplay">
+        <span class="toggle-copy">
+          <span class="toggle-title">Replay a past estimate</span>
+          <span class="toggle-sub">Carry forward last observed quote</span>
+        </span>
+        <span class="switch">
+          <input id="historicalReplay" type="checkbox">
+          <span class="slider"></span>
+        </span>
+      </label>
 
       <div class="btn-row">
-        <button id="predictBtn" class="btn primary">
+        <button id="predictBtn" class="btn primary" type="button">
           <span class="btn-icon">📊</span>
-          <span>Predict Prices</span>
+          <span>Estimate Price</span>
         </button>
-        <button id="clearBtn" class="btn ghost" title="Clear selection">
+        <button id="clearBtn" class="btn ghost" type="button" title="Clear selection" aria-label="Clear selection">
           <span>✕</span>
         </button>
       </div>
@@ -72,152 +97,281 @@
           <span class="status-dot" id="apiStatusDot"></span>
           <span id="apiStatus">API: checking…</span>
         </div>
-        <div class="status-item">
+        <div class="status-item muted-item">
+          <span class="status-badge">📦</span>
           <span id="modelCount">Models: —</span>
         </div>
       </div>
     </nav>
 
     <div class="sidebar-bottom card small muted">
-      <strong>💡 Quick Tip:</strong> Select a crop, state and market — then hit Predict Prices to see AI-powered
-      forecasts.
+      <strong>Note:</strong> A current estimate needs a quote from today or yesterday. Historical replay uses an older observed quote and shows its observation date.
     </div>
   </aside>
 
   <header class="topbar">
     <div class="top-left">
-      <button id="menuToggle" class="icon-btn" aria-label="Toggle menu">☰</button>
-    </div>
-    <div class="top-title">
-      <h1>Price Prediction</h1>
-      <p class="muted">AI-powered market price forecasting for your crops</p>
+      <button id="menuToggle" class="icon-btn" type="button" aria-label="Toggle menu" aria-expanded="true">☰</button>
+      <div class="top-title">
+        <h1>Price Prediction</h1>
+        <p class="muted">Observed mandi price estimates and monthly wholesale index forecasts</p>
+      </div>
     </div>
 
     <div class="top-right">
+      <nav class="page-nav" aria-label="FutureCrop modules">
+        <a href="../index.html" class="nav-pill">Home</a>
+        <a href="../CropRecommendationPage/crop_index.html" class="nav-pill">Crop AI</a>
+        <a href="./price_index.html" class="nav-pill active" aria-current="page">Market Prices</a>
+        <a href="../WeatherPredictionPage/weather_index.html" class="nav-pill">Weather</a>
+      </nav>
       <div id="confidenceBadge" class="badge muted">
         <span class="badge-icon">🎯</span>
-        <span>— Confidence</span>
+        <span>₹/quintal · WPI</span>
       </div>
     </div>
   </header>
 
-  <main class="main-grid container">
-    <section class="panel chart-panel card">
+  <div class="view-bar">
+    <div class="view-tabs" role="tablist" aria-label="Workspace view">
+      <button type="button" class="view-tab active" data-view="all" role="tab" aria-selected="true">All Panels</button>
+      <button type="button" class="view-tab" data-view="mandi" role="tab" aria-selected="false">Mandi Market Prices</button>
+      <button type="button" class="view-tab" data-view="wpi" role="tab" aria-selected="false">Monthly WPI Index</button>
+    </div>
+    <div class="view-hint muted tiny">Select a mandi in the sidebar for daily prices, or explore 23 monthly WPI crops below.</div>
+  </div>
+
+  <main class="main-grid">
+    <!-- Mandi Market History & Estimate -->
+    <section class="panel chart-panel card" data-section="mandi" aria-labelledby="mandiTitle">
       <div class="panel-head">
-        <h2>Price Forecast</h2>
+        <div class="panel-title-group">
+          <div class="title-row">
+            <h2 id="mandiTitle">Market Price History</h2>
+            <span id="marketLabel" class="location-pill">No market selected</span>
+          </div>
+          <p class="muted tiny">Daily median modal price in ₹/quintal with one-day persistence estimate</p>
+        </div>
         <div class="panel-actions">
-          <button id="exportBtn" class="icon-btn small" title="Export data">
+          <button id="exportBtn" class="icon-btn small" type="button" title="Export observed history CSV" aria-label="Export CSV">
             <span>📥</span>
           </button>
-          <button id="fullscreenBtn" class="icon-btn small" title="Fullscreen chart">
+          <button id="fullscreenBtn" class="icon-btn small" type="button" title="Fullscreen chart" aria-label="Toggle fullscreen">
             <span>⛶</span>
           </button>
         </div>
-        <div id="marketLabel" class="muted">—</div>
       </div>
 
       <div class="chart-wrap">
-        <canvas id="priceChart" height="360"></canvas>
+        <canvas id="priceChart" aria-label="Observed market price history chart" role="img"></canvas>
+        <div id="chartEmpty" class="chart-empty">
+          <div class="empty-icon">📈</div>
+          <h3>Select a Market to Analyze</h3>
+          <p>Choose a Crop, State, District, and Market in the left panel—or click <strong>Sample</strong>—then press <strong>Estimate Price</strong>.</p>
+        </div>
       </div>
 
-      <!-- NEW — Cards moved below chart -->
       <div class="price-summary-row summary-cards">
-        <div id="currentPriceCard" class="mini-card">
+        <div id="currentPriceCard" class="mini-card card-observed">
           <div class="mini-card-icon">💰</div>
-          <div>
-            <div class="muted">Current Price</div>
+          <div class="mini-card-body">
+            <div class="muted">Latest observed price</div>
             <div class="big" id="currentPrice">—</div>
-            <div class="muted tiny">per quintal</div>
+            <div class="muted tiny" id="currentDateSub">per quintal</div>
           </div>
         </div>
 
-        <div id="predictedCard" class="mini-card">
+        <div id="predictedCard" class="mini-card card-predicted">
           <div class="mini-card-icon">🔮</div>
-          <div>
-            <div class="muted">Predicted (end)</div>
+          <div class="mini-card-body">
+            <div class="muted">Estimated price</div>
             <div class="big" id="predictedPrice">—</div>
             <div class="muted tiny" id="predictedPct">—</div>
           </div>
         </div>
 
-        <div id="peakCard" class="mini-card">
+        <div id="peakCard" class="mini-card card-peak">
           <div class="mini-card-icon">📈</div>
-          <div>
-            <div class="muted">Peak Month</div>
+          <div class="mini-card-body">
+            <div class="muted">Highest observed price</div>
             <div class="big" id="peakMonth">—</div>
-            <div class="muted tiny">Best time to sell</div>
+            <div class="muted tiny" id="peakSub">per quintal</div>
           </div>
         </div>
       </div>
 
       <div class="legend-row">
-        <span class="legend-item">
-          <span class="legend-dot series"></span> Recent prices
-        </span>
-        <span class="legend-item">
-          <span class="legend-dot pred dashed"></span> Predicted
-        </span>
+        <div class="legend-items">
+          <span class="legend-item">
+            <span class="legend-dot series"></span> Observed daily median
+          </span>
+          <span class="legend-item">
+            <span class="legend-dot pred"></span> Next-day estimate
+          </span>
+        </div>
         <div id="chartNote" class="muted tiny"></div>
       </div>
 
-      <div id="insights" class="insights-section hide">
-        <h3>Market Insights</h3>
-        <div id="insightsList" class="insights-list"></div>
-      </div>
+      <details id="historyDetails" class="history-details" hidden>
+        <summary>
+          <span>Observed Price Records</span>
+          <span class="summary-meta" id="historyCountBadge">0 days</span>
+        </summary>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col" class="num">Modal price (₹/qtl)</th>
+              </tr>
+            </thead>
+            <tbody id="historyTable"></tbody>
+          </table>
+        </div>
+      </details>
     </section>
 
-    <aside class="panel info-panel card">
-      <h3>Crop Information</h3>
+    <!-- Crop Information & Estimate Result -->
+    <aside class="panel info-panel card" data-section="mandi" aria-labelledby="cropInfoTitle">
+      <div class="panel-head compact">
+        <h3 id="cropInfoTitle">Crop Information</h3>
+        <span class="unit-tag">INR / Quintal</span>
+      </div>
+
       <div class="crop-info">
         <div class="crop-img-wrapper">
-          <img id="cropImg" src="" alt="crop" />
-          <div class="crop-img-placeholder">🌾</div>
+          <img id="cropImg" hidden alt="Crop preview" />
+          <div class="crop-img-placeholder" id="cropImgPlaceholder">🌾</div>
         </div>
-        <div>
+        <div class="crop-text">
           <div id="cropName" class="crop-title">—</div>
-          <div id="cropDesc" class="muted tiny">Select a crop to see information.</div>
+          <div id="cropDesc" class="muted tiny">Select a crop to see agronomic notes and market window details.</div>
         </div>
       </div>
+
+      <div id="cropReqs" class="crop-reqs hide" aria-label="Optimal growing conditions"></div>
 
       <div class="meta-grid">
         <div class="meta-card">
-          <div class="meta-icon">📊</div>
-          <div class="muted tiny">Window / Data</div>
+          <div class="meta-icon">🗓️</div>
+          <div class="muted tiny">First date</div>
           <div id="metaWindow" class="strong">—</div>
         </div>
         <div class="meta-card">
           <div class="meta-icon">📍</div>
-          <div class="muted tiny">Used points</div>
+          <div class="muted tiny">Last date</div>
           <div id="metaUsed" class="strong">—</div>
         </div>
         <div class="meta-card">
-          <div class="meta-icon">🔧</div>
-          <div class="muted tiny">Padded</div>
-          <div id="metaPadded" class="strong">—</div>
+          <div class="meta-icon">📊</div>
+          <div class="muted tiny">Records</div>
+          <div id="metaCount" class="strong">—</div>
         </div>
       </div>
 
       <div id="result" class="result hide" aria-live="polite"></div>
 
-      <div class="quick-stats hide" id="quickStats">
-        <h4>Quick Statistics</h4>
+      <div class="quick-stats" id="marketStats" hidden>
+        <h4>Series Snapshot</h4>
         <div class="stat-row">
-          <span class="stat-label">Volatility:</span>
-          <span id="volatility" class="stat-value">—</span>
+          <span class="stat-label">Lowest observed</span>
+          <span class="stat-value" id="statMin">—</span>
         </div>
         <div class="stat-row">
-          <span class="stat-label">Trend:</span>
-          <span id="trend" class="stat-value">—</span>
+          <span class="stat-label">Period average</span>
+          <span class="stat-value" id="statAvg">—</span>
         </div>
         <div class="stat-row">
-          <span class="stat-label">Avg Change:</span>
-          <span id="avgChange" class="stat-value">—</span>
+          <span class="stat-label">Price spread</span>
+          <span class="stat-value" id="statSpread">—</span>
         </div>
       </div>
     </aside>
+
+    <!-- Monthly Wholesale Price Index -->
+    <section class="panel card wpi-panel" data-section="wpi" aria-labelledby="wpiTitle">
+      <div class="panel-head">
+        <div class="panel-title-group">
+          <h2 id="wpiTitle">Monthly Wholesale Price Index (WPI)</h2>
+          <p class="muted tiny">Compare historical model backtests (2018) against recorded values or view 12-month projections (2019) in WPI index points.</p>
+        </div>
+        <div class="panel-actions">
+          <button id="wpiExportBtn" class="icon-btn small" type="button" title="Export WPI table CSV" aria-label="Export WPI CSV">
+            <span>📥</span>
+          </button>
+        </div>
+      </div>
+
+      <form id="wpiForm" class="wpi-controls">
+        <div class="wpi-field">
+          <label for="wpiCrop">Commodity</label>
+          <select id="wpiCrop" required disabled><option value="">Loading crops…</option></select>
+        </div>
+        <div class="wpi-field">
+          <label for="wpiPeriod">Forecast Window</label>
+          <select id="wpiPeriod">
+            <option value="backtest">Compare with actuals (2018 backtest)</option>
+            <option value="projection">Project 12 months from last record (2019)</option>
+          </select>
+        </div>
+        <button id="wpiSubmit" type="submit" class="btn primary wpi-btn" disabled>Show forecast</button>
+      </form>
+
+      <p id="wpiStatus" class="wpi-status muted" role="status"></p>
+
+      <div id="wpiResults" hidden>
+        <div class="wpi-summary-bar">
+          <div class="wpi-crop-heading">
+            <img id="wpiPhoto" alt="" width="76" height="56">
+            <div>
+              <h3 id="wpiCropName">—</h3>
+              <p class="muted tiny" id="wpiRange">—</p>
+            </div>
+          </div>
+
+          <div class="wpi-kpis">
+            <div class="wpi-kpi">
+              <span class="kpi-label">Selected Model</span>
+              <span class="kpi-value" id="wpiMethodValue">—</span>
+            </div>
+            <div class="wpi-kpi">
+              <span class="kpi-label">Holdout MAE</span>
+              <span class="kpi-value" id="wpiMaeValue">—</span>
+            </div>
+            <div class="wpi-kpi">
+              <span class="kpi-label">Baseline MAE</span>
+              <span class="kpi-value" id="wpiBaselineMaeValue">—</span>
+            </div>
+            <div class="wpi-kpi">
+              <span class="kpi-label">Observed Span</span>
+              <span class="kpi-value" id="wpiSpanValue">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="wpi-content-grid">
+          <div class="chart-wrap wpi-chart-wrap">
+            <canvas id="wpiChart" aria-label="Monthly WPI forecast chart" role="img"></canvas>
+          </div>
+          <div class="wpi-table-wrap">
+            <table class="wpi-table">
+              <thead>
+                <tr>
+                  <th scope="col">Month</th>
+                  <th scope="col" class="num">Estimate</th>
+                  <th scope="col" class="num">Baseline</th>
+                  <th id="wpiActual" scope="col" class="num">Observed</th>
+                </tr>
+              </thead>
+              <tbody id="wpiRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <div id="toaster" class="toaster"></div>
+  <div id="toaster" class="toaster" aria-live="polite"></div>
 
   <div id="loading" class="loading-overlay hide">
     <div class="loading-spinner">

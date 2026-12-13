@@ -12,63 +12,68 @@ class LoginHandler {
 
     init() {
         this.addEventListeners();
+        if (!window.firebase?.auth) {
+            this.showMessage('Firebase sign-in is unavailable. Check your connection.', 'error');
+            return;
+        }
         this.setupGoogleSignIn();
         this.checkAuthState();
         this.createLoadingOverlay();
     }
 
     createLoadingOverlay() {
-        // Create loading overlay with video
         const overlay = document.createElement('div');
         overlay.id = 'loadingOverlay';
-        overlay.style.cssText = `
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: #000;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            z-index: 9999;
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        `;
+        overlay.className = 'auth-loading-overlay';
+        overlay.setAttribute('role', 'status');
+        overlay.setAttribute('aria-label', 'Signing in');
 
-        const video = document.createElement('video');
-        video.id = 'loadingVideo';
-        video.autoplay = true;
-        video.loop = true;
-        video.muted = true;
-        video.playsInline = true;
-        video.style.cssText = `
-            max-width: 100%;
-            max-height: 100%;
-            object-fit: contain;
-        `;
-        video.src = '../videos/loading.mp4';
+        const spinner = document.createElement('div');
+        spinner.className = 'auth-loading-spinner';
 
-        overlay.appendChild(video);
+        const label = document.createElement('span');
+        label.className = 'auth-loading-text';
+        label.textContent = 'Preparing your dashboard...';
+
+        overlay.appendChild(spinner);
+        overlay.appendChild(label);
         document.body.appendChild(overlay);
     }
 
     showLoadingAnimation() {
         const overlay = document.getElementById('loadingOverlay');
-        const video = document.getElementById('loadingVideo');
 
         overlay.style.display = 'flex';
         setTimeout(() => {
             overlay.style.opacity = '1';
         }, 10);
 
-        // Play video
-        video.play().catch(err => console.log('Video play error:', err));
     }
 
     addEventListeners() {
         this.form.addEventListener('submit', (e) => this.handleSubmit(e));
         this.googleBtn.addEventListener('click', (e) => this.handleGoogleSignIn(e));
+        document.getElementById('forgotPassword').addEventListener('click', event => this.resetPassword(event));
+    }
+
+    async resetPassword(event) {
+        event.preventDefault();
+        const email = document.getElementById('loginEmail');
+        if (!email.value.trim() || !email.reportValidity()) {
+            this.showMessage('Enter your email address to reset your password.', 'error');
+            email.focus();
+            return;
+        }
+        try {
+            await firebase.auth().sendPasswordResetEmail(email.value.trim());
+            this.showMessage('If an account exists, a password reset email has been sent.', 'success');
+        } catch (error) {
+            if (error.code === 'auth/user-not-found') {
+                this.showMessage('If an account exists, a password reset email has been sent.', 'success');
+            } else {
+                this.showMessage('Could not request a password reset. Try again.', 'error');
+            }
+        }
     }
 
     setupGoogleSignIn() {
@@ -78,7 +83,7 @@ class LoginHandler {
     checkAuthState() {
         // Check if user is already logged in
         firebase.auth().onAuthStateChanged((user) => {
-            if (user) {
+            if (user && !this.isSubmitting) {
                 // User is signed in, redirect to main page
                 window.location.href = '../index.html';
             }
@@ -87,6 +92,10 @@ class LoginHandler {
 
     async handleSubmit(e) {
         e.preventDefault();
+        if (!window.firebase?.auth) {
+            this.showMessage('Firebase sign-in is unavailable. Check your connection.', 'error');
+            return;
+        }
         if (this.isSubmitting) return;
 
         const email = document.getElementById('loginEmail').value;
@@ -101,6 +110,13 @@ class LoginHandler {
         this.setLoading(true);
 
         try {
+            const remember = document.getElementById('rememberMe')?.checked ?? true;
+            if (firebase.auth.Auth?.Persistence) {
+                const mode = remember
+                    ? firebase.auth.Auth.Persistence.LOCAL
+                    : firebase.auth.Auth.Persistence.SESSION;
+                await firebase.auth().setPersistence(mode);
+            }
             await firebase.auth().signInWithEmailAndPassword(email, password);
             this.showMessage('Login successful!', 'success');
 
@@ -110,7 +126,7 @@ class LoginHandler {
             // Redirect after a delay to show the animation
             setTimeout(() => {
                 window.location.href = '../index.html';
-            }, 2000);
+            }, 1500);
         } catch (error) {
             console.error('Login error:', error);
             this.showMessage(this.getErrorMessage(error.code), 'error');
@@ -121,6 +137,10 @@ class LoginHandler {
 
     async handleGoogleSignIn(e) {
         e.preventDefault();
+        if (!window.firebase?.auth) {
+            this.showMessage('Firebase sign-in is unavailable. Check your connection.', 'error');
+            return;
+        }
         this.setLoading(true, this.googleBtn);
 
         try {
@@ -142,30 +162,18 @@ class LoginHandler {
     }
 
     setLoading(loading, btn = this.submitBtn) {
+        const label = btn.querySelector('.btn-text');
         if (loading) {
             btn.disabled = true;
             btn.classList.add('loading');
-            if (btn === this.submitBtn) {
-                btn.querySelector('.btn-text').textContent = 'Signing in...';
-            } else {
-                btn.textContent = 'Connecting...';
+            if (label) {
+                label.textContent = btn === this.submitBtn ? 'Signing in...' : 'Connecting...';
             }
         } else {
             btn.disabled = false;
             btn.classList.remove('loading');
-            if (btn === this.submitBtn) {
-                btn.querySelector('.btn-text').textContent = 'Sign In';
-            } else {
-                // Restore Google button content
-                btn.innerHTML = `
-                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.615z" fill="#4285F4"/>
-                        <path d="M9.003 18c2.43 0 4.467-.806 5.956-2.18L12.05 13.56c-.806.54-1.836.86-3.047.86-2.344 0-4.328-1.584-5.036-3.711H.96v2.332C2.44 15.983 5.485 18 9.003 18z" fill="#34A853"/>
-                        <path d="M3.964 10.712c-.18-.54-.282-1.117-.282-1.71 0-.593.102-1.17.282-1.71V4.96H.957C.347 6.175 0 7.55 0 9.002c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05"/>
-                        <path d="M9.003 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.464.891 11.426 0 9.003 0 5.485 0 2.44 2.017.96 4.958L3.967 7.29c.708-2.127 2.692-3.71 5.036-3.71z" fill="#EA4335"/>
-                    </svg>
-                    Continue with Google
-                `;
+            if (label) {
+                label.textContent = btn === this.submitBtn ? 'Sign In' : 'Continue with Google';
             }
         }
     }

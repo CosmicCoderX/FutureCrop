@@ -1,132 +1,101 @@
-# backend1/train_contextual.py
-import os, re, joblib, warnings
+"""Evaluate short-history price candidates. No production model is exported."""
+import argparse
+import json
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
-from sklearn.ensemble import GradientBoostingRegressor
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import mean_absolute_error, mean_squared_error
+from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
-BASE = os.path.dirname(__file__)
-CSV  = os.path.abspath(os.path.join(BASE, "..", "models", "Price_Agriculture_commodities_Week.csv"))
-OUT_DIR = os.path.abspath(os.path.join(BASE, "..", "models_ctx"))
-os.makedirs(OUT_DIR, exist_ok=True)
+from .load_to_db import CONTEXT, CSV_PATH, load_and_clean
 
-def _norm_cols(df: pd.DataFrame) -> pd.DataFrame:
-    df.columns = (
-        df.columns.str.strip().str.lower().str.replace(r"[^\w]+","_", regex=True)
-    )
-    # rename known headers
-    df = df.rename(columns={
-        "arrival_date":"date",
-        "min_price":"min_price",
-        "max_price":"max_price",
-        "modal_price":"modal_price",
-    })
-    return df
+FEATURES = ["lag1", "rolling3", "volatility3", "gap_days", "prior_count", "weekday"]
 
-def _safe(s: str) -> str:
-    return re.sub(r"[^\w]+","_", str(s)).lower()
 
-def load_and_clean() -> pd.DataFrame:
-    print(f"📄 Reading CSV: {CSV}")
-    if not os.path.exists(CSV):
-        raise FileNotFoundError(CSV)
+def prepare(frame):
+    frame = frame.sort_values("date").reset_index(drop=True)
+    frame["day"] = pd.to_datetime(frame["date"])
+    groups = frame.groupby(CONTEXT, sort=False)
+    frame["lag1"] = groups["modal_price"].shift()
+    frame["rolling3"] = groups["modal_price"].transform(lambda prices: prices.shift().rolling(3, min_periods=1).mean())
+    frame["volatility3"] = groups["modal_price"].transform(lambda prices: prices.shift().rolling(3, min_periods=1).std(ddof=0))
+    frame["gap_days"] = (frame["day"] - groups["day"].shift()).dt.days
+    frame["prior_count"] = groups.cumcount()
+    frame["weekday"] = frame["day"].dt.dayofweek
+    return frame.loc[frame["gap_days"].eq(1)].copy()
 
-    df = pd.read_csv(CSV, low_memory=False)
-    df = _norm_cols(df)
 
-    # required columns
-    needed = {"state","market","commodity","date","modal_price"}
-    missing = needed - set(df.columns)
-    if missing:
-        raise RuntimeError(f"Missing columns: {missing}")
+def metrics(actual, prediction):
+    return {
+        "mae": float(mean_absolute_error(actual, prediction)),
+        "rmse": float(np.sqrt(mean_squared_error(actual, prediction))),
+        "r2": float(r2_score(actual, prediction)),
+    }
 
-    # parse dates robustly
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
-        df["date"] = pd.to_datetime(df["date"], errors="coerce", dayfirst=True, format="mixed")
 
-    # cleanup
-    df = df.dropna(subset=["date","commodity","market","modal_price"]).copy()
-    for c in ["state","district","market","commodity","variety","grade"]:
-        if c in df.columns:
-            df[c] = df[c].astype(str).str.strip()
+def served_baseline(frame, cutoff, include_variety):
+    keys = CONTEXT[:5] if include_variety else CONTEXT[:4]
+    daily = frame.groupby([*keys, "date"], as_index=False)["modal_price"].median()
+    daily["day"] = pd.to_datetime(daily["date"])
+    daily = daily.sort_values("day")
+    groups = daily.groupby(keys, sort=False)
+    daily["previous_price"] = groups["modal_price"].shift()
+    consecutive = daily["day"].sub(groups["day"].shift()).dt.days.eq(1)
+    holdout = daily.loc[consecutive & daily["date"].ge(cutoff)]
+    scores = metrics(holdout["modal_price"], holdout["previous_price"]) if len(holdout) >= 2 else {}
+    return {"test_rows": len(holdout), **scores}
 
-    # collapse duplicates → one row per (commodity,state,market,date)
-    df = (df.groupby(["commodity","state","market","date"], as_index=False)["modal_price"]
-            .mean())
 
-    # keep only vegetables you trained for (optional)
-    # veggies = [...]
-    # df = df[df["commodity"].str.title().isin(veggies)]
+def evaluate(source):
+    clean = load_and_clean(source)
+    days = sorted(clean["date"].unique())
+    if len(days) < 4:
+        raise ValueError("Need at least four distinct source dates to compare candidates across a chronological split.")
+    features = prepare(clean)
+    cutoff = days[-2]
+    train = features.loc[features["date"] < cutoff]
+    test = features.loc[features["date"] >= cutoff]
+    if len(train) < 2 or len(test) < 2:
+        raise ValueError("Insufficient consecutive market-day observations on one side of the split.")
+    comparison = test[[*CONTEXT, "date", "modal_price", "lag1"]].rename(
+        columns={"modal_price": "actual", "lag1": "last_observation"})
+    estimators = {
+        "gradient_boosting": GradientBoostingRegressor(loss="huber", max_depth=2, random_state=42),
+        "random_forest": RandomForestRegressor(n_estimators=100, min_samples_leaf=12, random_state=42, n_jobs=2),
+    }
+    try:
+        from xgboost import XGBRegressor
+    except ImportError:
+        pass
+    else:
+        estimators["xgboost"] = XGBRegressor(n_estimators=100, max_depth=3, learning_rate=.05,
+                                             reg_lambda=5, random_state=42, n_jobs=2)
+    target = np.log(train["modal_price"] / train["lag1"])
+    for name, model in estimators.items():
+        model.fit(train[FEATURES], target)
+        comparison[name] = test["lag1"] * np.exp(model.predict(test[FEATURES]))
+    scores = {name: metrics(comparison["actual"], comparison[name])
+              for name in ["last_observation", *estimators]}
+    return {
+        "source_days": days, "clean_quotes": len(clean), "test_start": cutoff,
+        "train_rows": len(train), "test_rows": len(test), "test_rows_by_date": test["date"].value_counts().to_dict(),
+        "metrics": scores,
+        "served_baseline": {"with_variety": served_baseline(clean, cutoff, include_variety=True),
+                            "all_varieties": served_baseline(clean, cutoff, include_variety=False)},
+    }, comparison
 
-    print("✅ After cleaning:", df.shape, "| dates", df["date"].min(), "→", df["date"].max())
-    return df
-
-def build_lag_features(g: pd.DataFrame, lags=(1,2,3,7)) -> pd.DataFrame:
-    g = g.sort_values("date").copy()
-    for L in lags:
-        g[f"lag{L}"] = g["modal_price"].shift(L)
-    g["dow"] = g["date"].dt.dayofweek
-    g["month"] = g["date"].dt.month
-    g = g.dropna(subset=[f"lag{L}" for L in lags]).copy()
-    return g
-
-def train_one_commodity(df: pd.DataFrame, commodity: str, min_rows=60):
-    dfc = df[df["commodity"].str.strip().str.casefold() == commodity.casefold()].copy()
-    if dfc.empty:
-        print(f"⚠️ Skip {commodity}: no rows after filter.")
-        return
-
-    # build features per market then stack
-    parts = []
-    for (state, market), g in dfc.groupby(["state","market"]):
-        g2 = build_lag_features(g)
-        if len(g2) >= min_rows:
-            parts.append(g2)
-    if not parts:
-        print(f"⚠️ Skip {commodity}: After feature eng, no group >= {min_rows} rows.")
-        return
-    dff = pd.concat(parts, ignore_index=True)
-
-    X = dff[[ "lag1","lag2","lag3","lag7","dow","month" ]].values
-    y = dff["modal_price"].values
-    Xtr, Xte, ytr, yte = train_test_split(X, y, test_size=0.2, random_state=42)
-
-    model = GradientBoostingRegressor(random_state=42)
-    model.fit(Xtr, ytr)
-
-    mae = mean_absolute_error(yte, model.predict(Xte))
-    rmse = mean_squared_error(yte, model.predict(Xte), squared=False)
-
-    out_path = os.path.join(OUT_DIR, f"model_ctx_{_safe(commodity)}.joblib")
-    joblib.dump({
-        "model": model,
-        "features": ["lag1","lag2","lag3","lag7","dow","month"],
-        "target": "modal_price",
-        "commodity": commodity,
-        "info": {
-            "rows": int(len(dff)),
-            "groups": int(dff.groupby(["state","market"]).ngroups),
-            "mae": float(mae),
-            "rmse": float(rmse),
-            "date_min": str(dff["date"].min().date()),
-            "date_max": str(dff["date"].max().date()),
-        }
-    }, out_path)
-    print(f"💾 Saved {commodity} → {out_path} | MAE={mae:.2f} RMSE={rmse:.2f} rows={len(dff)}")
 
 def main():
-    df = load_and_clean()
-    # Train for the commodities that exist
-    commodities = (df["commodity"].str.title().value_counts().index.tolist())
-    print("🧪 Commodities to train:", commodities[:15], "…")
-    for c in commodities:
-        try:
-            print(f"▶️ Training contextual-short model for: {c}")
-            train_one_commodity(df, c)
-        except Exception as e:
-            print(f"⚠️ Skip {c}: {e}")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--csv", type=Path, default=CSV_PATH)
+    parser.add_argument("--actual-vs-predicted", type=Path)
+    args = parser.parse_args()
+    report, comparison = evaluate(args.csv)
+    if args.actual_vs_predicted:
+        comparison.to_csv(args.actual_vs_predicted, index=False)
+    print(json.dumps(report, indent=2))
+
 
 if __name__ == "__main__":
     main()

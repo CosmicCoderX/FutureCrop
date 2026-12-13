@@ -1,116 +1,94 @@
-# backend1/load_to_db.py
+"""Import observed market quotes from the supplied source CSV."""
+import argparse
 import os
 import sqlite3
+from contextlib import closing
+from pathlib import Path
+
+import numpy as np
 import pandas as pd
 
-# -----------------------------
-# Paths
-# -----------------------------
-BASE = os.path.dirname(__file__)
-DB_PATH = os.path.join(BASE, "data", "prices.db")
-
-# Default CSV: PRICE_PREDICTION/models/Price_Agriculture_commodities_Week.csv
-DEFAULT_CSV = os.path.abspath(
-    os.path.join(BASE, "..", "models", "Price_Agriculture_commodities_Week.csv")
+BASE = Path(__file__).resolve().parent
+CSV_PATH = BASE / "models" / "Price_Agriculture_commodities_Week.csv"
+DB_PATH = BASE / "data" / "prices_verified.db"
+CONTEXT = ["commodity", "state", "district", "market", "variety", "grade"]
+KEY = [*CONTEXT, "date"]
+PRICES = ["min_price", "max_price", "modal_price"]
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS observed_prices (
+    commodity TEXT COLLATE NOCASE NOT NULL,
+    state TEXT COLLATE NOCASE NOT NULL,
+    district TEXT COLLATE NOCASE NOT NULL,
+    market TEXT COLLATE NOCASE NOT NULL,
+    variety TEXT COLLATE NOCASE NOT NULL,
+    grade TEXT COLLATE NOCASE NOT NULL,
+    date TEXT NOT NULL,
+    min_price REAL NOT NULL,
+    max_price REAL NOT NULL,
+    modal_price REAL NOT NULL CHECK(modal_price > 0),
+    PRIMARY KEY(commodity, state, district, market, variety, grade, date)
 )
+"""
 
-# Allow override via env var if you move the file
-CSV_PATH = os.environ.get("CROP_CSV", DEFAULT_CSV)
 
-print("📂 Reading CSV from:", CSV_PATH)
-if not os.path.exists(CSV_PATH):
-    raise FileNotFoundError(
-        f"CSV not found at: {CSV_PATH}\n"
-        "Tip: place the file at PRICE_PREDICTION/models/Price_Agriculture_commodities_Week.csv\n"
-        "or set env var CROP_CSV=/full/path/to/file.csv"
-    )
+def load_and_clean(path=CSV_PATH):
+    frame = pd.read_csv(path, encoding="utf-8-sig", low_memory=False)
+    frame.columns = frame.columns.str.strip().str.lower().str.replace(r"[^\w]+", "_", regex=True)
+    frame = frame.rename(columns={"arrival_date": "date"})
+    missing = set(KEY + PRICES) - set(frame.columns)
+    if missing:
+        raise ValueError(f"Missing required price columns: {', '.join(sorted(missing))}")
+    if "is_synth" in frame:
+        frame = frame.loc[pd.to_numeric(frame["is_synth"], errors="coerce").eq(0)]
+    frame = frame[KEY + PRICES].copy()
+    for col in CONTEXT:
+        frame[col] = frame[col].astype("string").str.strip().replace("", pd.NA)
+    date_text = frame["date"].astype("string").str.strip()
+    iso = pd.to_datetime(date_text, format="%Y-%m-%d", errors="coerce")
+    day_first = pd.to_datetime(date_text, format="%d-%m-%Y", errors="coerce")
+    frame["date"] = iso.fillna(day_first).dt.strftime("%Y-%m-%d")
+    for col in PRICES:
+        frame[col] = pd.to_numeric(frame[col], errors="coerce")
+    frame = frame.dropna()
+    frame = frame.loc[np.isfinite(frame[PRICES]).all(axis=1)
+                      & frame["modal_price"].gt(0)
+                      & frame["min_price"].ge(0)
+                      & frame["min_price"].le(frame["modal_price"])
+                      & frame["modal_price"].le(frame["max_price"])]
+    for col in CONTEXT:
+        labels = frame[col].groupby(frame[col].str.casefold()).transform("min")
+        frame = frame.assign(**{col: labels})
+    frame = frame.drop_duplicates()
+    return frame.groupby(KEY, as_index=False)[PRICES].median()
 
-os.makedirs(os.path.join(BASE, "data"), exist_ok=True)
 
-# -----------------------------
-# Load CSV (robust)
-# -----------------------------
-try:
-    df = pd.read_csv(CSV_PATH, low_memory=False)
-except UnicodeDecodeError:
-    # Fallback encoding sometimes needed on Windows-origin CSVs
-    df = pd.read_csv(CSV_PATH, low_memory=False, encoding="latin-1")
+def import_prices(source, database):
+    rows = load_and_clean(source)
+    if rows.empty:
+        raise ValueError("No usable observed prices found in the supplied CSV.")
+    database = Path(database)
+    database.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(database)) as con, con:
+        con.execute(SCHEMA)
+        con.executemany(
+            """
+            INSERT INTO observed_prices VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT DO UPDATE SET min_price=excluded.min_price,
+                max_price=excluded.max_price, modal_price=excluded.modal_price
+            """,
+            rows[KEY + PRICES].itertuples(index=False, name=None),
+        )
+    return len(rows)
 
-print(f"🧾 Loaded raw CSV shape: {df.shape}")
 
-# -----------------------------
-# Normalize column names
-# -----------------------------
-df.columns = (
-    df.columns
-      .str.strip()
-      .str.lower()
-      .str.replace(r"[^\w]+", "_", regex=True)
-)
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--csv", type=Path, default=os.environ.get("CROP_CSV", str(CSV_PATH)))
+    parser.add_argument("--db", type=Path, default=os.environ.get("PRICE_DB_PATH", str(DB_PATH)))
+    args = parser.parse_args()
+    count = import_prices(args.csv, args.db)
+    print(f"Imported {count:,} observed market quotes into {args.db}.")
 
-# Rename to stable canonical names (only if present)
-df.rename(
-    columns={
-        "arrival_date": "date",
-        "min_price": "min_price",
-        "max_price": "max_price",
-        "modal_price": "modal_price",
-    },
-    inplace=True,
-)
 
-# -----------------------------
-# Ensure required columns exist
-# -----------------------------
-required = ["date", "commodity", "market", "modal_price"]
-missing_req = [c for c in required if c not in df.columns]
-if missing_req:
-    raise ValueError(f"Missing required columns in CSV: {missing_req}")
-
-# -----------------------------
-# Type fixes
-# -----------------------------
-# Parse date; dataset uses day-first format (e.g., 27-07-2023)
-df["date"] = pd.to_datetime(df["date"], errors="coerce", dayfirst=True)
-
-# Keep only useful columns if they exist
-keep_cols = ["state", "district", "market", "commodity",
-             "variety", "grade", "date", "min_price", "max_price", "modal_price"]
-keep_cols = [c for c in keep_cols if c in df.columns]
-df = df[keep_cols]
-
-# Drop rows with no date / commodity / market / modal_price
-df = df.dropna(subset=[c for c in ["date", "commodity", "market", "modal_price"] if c in df.columns])
-
-# Cast strings
-for c in ["state", "district", "market", "commodity", "variety", "grade"]:
-    if c in df.columns:
-        df[c] = df[c].astype(str).str.strip()
-
-# Numeric casts (safe)
-for c in ["min_price", "max_price", "modal_price"]:
-    if c in df.columns:
-        df[c] = pd.to_numeric(df[c], errors="coerce")
-
-# Drop rows where target is missing after casting
-df = df.dropna(subset=["modal_price"])
-
-# Final clean
-df = df.sort_values("date").reset_index(drop=True)
-print(f"✅ Cleaned shape: {df.shape}")
-
-# -----------------------------
-# Write to SQLite
-# -----------------------------
-con = sqlite3.connect(DB_PATH)
-df.to_sql("prices", con, if_exists="replace", index=False)
-# Helpful composite index for fast lookups
-con.execute(
-    "CREATE INDEX IF NOT EXISTS ix_prices_key "
-    "ON prices(commodity, state, market, date)"
-)
-con.commit()
-con.close()
-
-print(f"💾 Loaded {len(df):,} rows into {DB_PATH}")
-print("🎉 Done.")
+if __name__ == "__main__":
+    main()

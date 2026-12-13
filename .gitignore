@@ -1,0 +1,6 @@
+__pycache__/
+.venv/
+backendWeather/venv/
+.env.local
+backendPrice/data/prices_verified.db*
+.venv-futurecrop/

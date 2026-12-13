@@ -9,11 +9,5 @@ const firebaseConfig = {
   measurementId: "G-KL6YC59WL2"
 };
 
-// Initialize Firebase
-firebase.initializeApp(firebaseConfig);
-
-// Initialize Firebase Auth
-const auth = firebase.auth();
-
-// Initialize Firestore (if needed)
-const db = firebase.firestore();
+// Firebase web SDK configuration is public. Firebase rules govern access.
+if (window.firebase?.initializeApp) firebase.initializeApp(firebaseConfig);

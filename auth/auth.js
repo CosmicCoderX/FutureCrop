@@ -14,64 +14,48 @@ class SignupForm {
 
     init() {
         this.addEventListeners();
+        if (!window.firebase?.auth) {
+            this.showMessage('Firebase sign-up is unavailable. Check your connection.', 'error');
+            return;
+        }
         this.setupGoogleSignUp();
         this.checkAuthState();
         this.createLoadingOverlay();
     }
 
     createLoadingOverlay() {
-        // Create loading overlay with video
         const overlay = document.createElement('div');
         overlay.id = 'loadingOverlay';
-        overlay.style.cssText = `
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: #000;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            z-index: 9999;
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        `;
+        overlay.className = 'auth-loading-overlay';
+        overlay.setAttribute('role', 'status');
+        overlay.setAttribute('aria-label', 'Creating workspace');
 
-        const video = document.createElement('video');
-        video.id = 'loadingVideo';
-        video.autoplay = true;
-        video.loop = true;
-        video.muted = true;
-        video.playsInline = true;
-        video.style.cssText = `
-            max-width: 100%;
-            max-height: 100%;
-            object-fit: contain;
-        `;
-        video.src = '../videos/loading.mp4';
+        const spinner = document.createElement('div');
+        spinner.className = 'auth-loading-spinner';
 
-        overlay.appendChild(video);
+        const label = document.createElement('span');
+        label.className = 'auth-loading-text';
+        label.textContent = 'Setting up your dashboard...';
+
+        overlay.appendChild(spinner);
+        overlay.appendChild(label);
         document.body.appendChild(overlay);
     }
 
     showLoadingAnimation() {
         const overlay = document.getElementById('loadingOverlay');
-        const video = document.getElementById('loadingVideo');
 
         overlay.style.display = 'flex';
         setTimeout(() => {
             overlay.style.opacity = '1';
         }, 10);
 
-        // Play video
-        video.play().catch(err => console.log('Video play error:', err));
     }
 
     checkAuthState() {
         // Check if user is already logged in
         firebase.auth().onAuthStateChanged((user) => {
-            if (user) {
+            if (user && !this.isSubmitting) {
                 // User is signed in, redirect to main page
                 window.location.href = '../index.html';
             }
@@ -89,12 +73,17 @@ class SignupForm {
 
     async handleSubmit(e) {
         e.preventDefault();
+        if (!window.firebase?.auth) {
+            this.showMessage('Firebase sign-up is unavailable. Check your connection.', 'error');
+            return;
+        }
         if (this.isSubmitting) return;
 
-        const name = document.getElementById('signupName').value;
+        const name = document.getElementById('signupName').value.trim();
         const email = document.getElementById('signupEmail').value;
         const password = document.getElementById('signupPassword').value;
         const confirmPassword = document.getElementById('signupConfirmPassword').value;
+        const role = document.getElementById('signupRole')?.value || 'Farmer';
 
         if (!name || !email || !password || !confirmPassword) {
             this.showMessage('Please fill in all fields', 'error');
@@ -120,10 +109,14 @@ class SignupForm {
             await userCredential.user.updateProfile({
                 displayName: name
             });
+            try {
+                localStorage.setItem(`futurecrop_profile_${userCredential.user.uid}`, JSON.stringify({ role }));
+            } catch {}
             this.showMessage('Account created successfully!', 'success');
+            this.showLoadingAnimation();
             setTimeout(() => {
-                window.location.href = 'login.html'; // Redirect to login
-            }, 2000);
+                window.location.href = '../index.html';
+            }, 1500);
         } catch (error) {
             this.showMessage(this.getErrorMessage(error.code), 'error');
         } finally {
@@ -134,6 +127,10 @@ class SignupForm {
 
     async handleGoogleSignUp(e) {
         e.preventDefault();
+        if (!window.firebase?.auth) {
+            this.showMessage('Firebase sign-up is unavailable. Check your connection.', 'error');
+            return;
+        }
         this.setLoading(true, this.googleBtn);
 
         try {
@@ -154,12 +151,19 @@ class SignupForm {
     }
 
     setLoading(loading, btn = this.submitBtn) {
+        const label = btn.querySelector('.btn-text');
         if (loading) {
             btn.disabled = true;
-            btn.textContent = 'Loading...';
+            btn.classList.add('loading');
+            if (label) {
+                label.textContent = btn === this.submitBtn ? 'Creating account...' : 'Connecting...';
+            }
         } else {
             btn.disabled = false;
-            btn.textContent = btn === this.submitBtn ? 'Sign Up' : 'Sign up with Google';
+            btn.classList.remove('loading');
+            if (label) {
+                label.textContent = btn === this.submitBtn ? 'Create Account' : 'Continue with Google';
+            }
         }
     }
 

@@ -1,272 +1,202 @@
-# backend1/app.py
+"""Market history and one-day persistence forecasts."""
+import json
 import logging
-import os, re, sqlite3, joblib, numpy as np, pandas as pd
-from datetime import datetime
-from typing import List, Optional, Tuple
+import os
+import sqlite3
+from contextlib import closing
+from datetime import date as Date, datetime, timedelta
+from pathlib import Path
+from statistics import median
+from zoneinfo import ZoneInfo
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, constr
 
-# ---------- Paths ----------
-BASE_DIR   = os.path.dirname(__file__)
-DB_PATH    = os.path.join(BASE_DIR, "data", "prices.db")
-MODELS_DIR = os.path.join(BASE_DIR, "models")
+from .load_to_db import DB_PATH as DEFAULT_DB_PATH
+from .seasonal_wpi import ARTIFACT as WPI_ARTIFACT
 
-# ---------- Logging ----------
-logging.basicConfig(level=logging.INFO)
+DB_PATH = Path(os.environ.get("PRICE_DB_PATH", DEFAULT_DB_PATH))
+UNIT = "INR/quintal"
+MARKET_TIMEZONE = ZoneInfo("Asia/Kolkata")
+FORECAST_METHOD = "last_observation"
 logger = logging.getLogger(__name__)
-
-# ---------- App ----------
-app = FastAPI(title="Future Crop AI", version="2.0")
+app = FastAPI(title="FutureCrop Market Prices")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # tighten for prod
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=os.getenv("FUTURECROP_CORS_ORIGINS", "*").split(","),
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
+MarketText = constr(strip_whitespace=True, min_length=1, max_length=160)
 
-# ---------- Helpers ----------
-def _connect() -> sqlite3.Connection:
-    if not os.path.exists(DB_PATH):
-        raise HTTPException(500, "prices.db not found. Run load_to_db.py first.")
-    return sqlite3.connect(DB_PATH)
 
-def _safe_name(s: str) -> str:
-    return re.sub(r"[^\w]+", "_", (s or "").strip()).lower()
+class PredictionContext(BaseModel):
+    commodity: MarketText
+    state: MarketText
+    market: MarketText
+    district: MarketText | None = None
+    variety: MarketText | None = None
+    date: Date | None = None
+    historical_replay: bool = False
 
-def _model_path(commodity: str) -> str:
-    return os.path.join(MODELS_DIR, f"model_{_safe_name(commodity)}.joblib")
 
-def _list_models_from_dir() -> List[str]:
-    if not os.path.isdir(MODELS_DIR):
-        return []
-    out = []
-    for fn in os.listdir(MODELS_DIR):
-        if fn.startswith("model_") and fn.endswith(".joblib"):
-            name = fn[len("model_"):-len(".joblib")]
-            out.append(name.replace("_", " ").title())
-    return sorted(out)
+def market_today():
+    return datetime.now(MARKET_TIMEZONE).date()
 
-def _list_models_from_db() -> List[str]:
-    con = _connect()
-    rows = [r[0] for r in con.execute("SELECT DISTINCT commodity FROM prices ORDER BY commodity").fetchall()]
-    con.close()
-    return rows
 
-def _load_model_and_need(commodity: str):
-    """Load joblib and infer required feature window length."""
-    path = _model_path(commodity)
-    if not os.path.exists(path):
-        raise HTTPException(404, f"No model found for '{commodity}'. ({path})")
-    bundle = joblib.load(path)
-    if isinstance(bundle, dict):
-        model = bundle.get("model", bundle)
-        need  = int(len(bundle.get("features", [])) or getattr(model, "n_features_in_", 28))
-    else:
-        model = bundle
-        need  = int(getattr(model, "n_features_in_", 28))
-    return model, need
+def query(sql, params=()):
+    try:
+        uri = Path(DB_PATH).resolve().as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(uri, uri=True, timeout=2)) as con:
+            return con.execute(sql, params).fetchall()
+    except sqlite3.Error as error:
+        logger.warning("Observed market price database is unavailable: %s", error)
+        raise HTTPException(503, "Market history unavailable. Import the observed price CSV.") from None
 
-def _fetch_modal_series(commodity: str, state: str, market: str,
-                        upto_iso: Optional[str], need: int) -> List[float]:
-    """
-    Fetch most recent modal_price values (ascending by date) for the context,
-    limited to `need` items (or fewer if DB has less).
-    """
-    con = _connect()
-    params = [commodity, state, market]
-    if upto_iso:
-        q = """SELECT date, modal_price FROM prices
-               WHERE LOWER(TRIM(commodity)) = LOWER(TRIM(?))
-                 AND LOWER(TRIM(state))     = LOWER(TRIM(?))
-                 AND LOWER(TRIM(market))    = LOWER(TRIM(?))
-                 AND DATE(date) < DATE(?)
-               ORDER BY DATE(date) DESC LIMIT ?"""
-        params += [upto_iso, need]
-    else:
-        q = """SELECT date, modal_price FROM prices
-               WHERE LOWER(TRIM(commodity)) = LOWER(TRIM(?))
-                 AND LOWER(TRIM(state))     = LOWER(TRIM(?))
-                 AND LOWER(TRIM(market))    = LOWER(TRIM(?))
-               ORDER BY DATE(date) DESC LIMIT ?"""
-        params += [need]
 
-    df = pd.read_sql(q, con, params=params, parse_dates=["date"])
-    con.close()
-    if df.empty:
-        return []
-    series = df.sort_values("date")["modal_price"].astype(float).tolist()
-    return series[-need:] if len(series) >= need else series
+def context_rows(commodity, state, market, district, variety, date, limit):
+    if district is None:
+        districts = query(
+            "SELECT DISTINCT district FROM observed_prices WHERE commodity=? AND state=? AND market=?",
+            (commodity, state, market),
+        )
+        if len(districts) > 1:
+            raise HTTPException(422, "Select a district to distinguish markets with the same name.")
+    cutoff = date.isoformat() if date else None
+    rows = query(
+        """
+        SELECT date, modal_price FROM observed_prices
+        WHERE commodity=? AND state=? AND market=?
+          AND (? IS NULL OR district=?) AND (? IS NULL OR variety=?)
+          AND (? IS NULL OR date<?)
+        ORDER BY date DESC
+        """,
+        (commodity, state, market, district, district, variety, variety, cutoff, cutoff),
+    )
+    values = {}
+    for day, price in rows:
+        if day not in values and len(values) == limit:
+            break
+        values.setdefault(day, []).append(price)
+    return [(day, median(prices)) for day, prices in reversed(list(values.items()))]
 
-def _ensure_length(series: List[float], need: int,
-                   min_required: int = 3, strategy: str = "edge") -> Optional[List[float]]:
-    """
-    Ensure length EXACTLY `need`. If too short but >= min_required, pad on the left.
-    strategy: 'edge' (oldest value), 'mean' (series mean), 'trend' (simple back extrapolation).
-    """
-    s = list(series or [])
-    n = len(s)
-    if n >= need:
-        return s[-need:]
-    if n < min_required:
-        return None
-    pad_len = need - n
-    if strategy == "mean":
-        fill = [float(sum(s) / n)] * pad_len
-    elif strategy == "trend" and n >= 2:
-        slope = s[-1] - s[-2]
-        fill = [s[0] - slope * i for i in range(pad_len, 0, -1)]
-    else:
-        fill = [s[0]] * pad_len
-    return fill + s
 
-# ---------- Schemas ----------
-class PredictCtxIn(BaseModel):
-    commodity: str
-    state: str
-    market: str
-    date: Optional[str] = None  # YYYY-MM-DD
-
-class PredictOut(BaseModel):
-    commodity: str
-    state: str
-    market: str
-    used_points: int
-    window_size: int
-    padded: bool
-    predicted_next_price: float
-
-# ---------- Routes ----------
 @app.get("/welcome")
-def welcome(request: Request):
-    logger.info(f"Request received: {request.method} {request.url.path}")
-    return {"message": "Welcome to the Future Crop AI API!"}
+def welcome():
+    return {"message": "Welcome to the FutureCrop market price API."}
+
+
+def wpi_data():
+    try:
+        return json.loads(WPI_ARTIFACT.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        logger.warning("Monthly WPI forecasts could not be loaded", exc_info=True)
+        raise HTTPException(503, "Monthly WPI forecasts are unavailable.") from None
+
+
+@app.get("/wpi/crops")
+def wpi_crops():
+    return {"crops": list(wpi_data()["crops"])}
+
+
+@app.get("/wpi/forecast")
+def wpi_forecast(crop: MarketText):
+    data = wpi_data()
+    match = next((name for name in data["crops"] if name.casefold() == crop.casefold()), None)
+    if match is None:
+        raise HTTPException(404, "This crop has no monthly WPI data.")
+    return {"crop": match, "source": data["source"], "unit": data["unit"], **data["crops"][match]}
+
 
 @app.get("/health")
-def health():
-    return {"ok": True, "db": os.path.exists(DB_PATH), "models_dir": os.path.isdir(MODELS_DIR)}
+def health(response: Response):
+    try:
+        count, latest = query("SELECT COUNT(*), MAX(date) FROM observed_prices")[0]
+    except HTTPException:
+        response.status_code = 503
+        return {"ok": False, "db": False, "forecast_available": False}
+    today = market_today()
+    return {"ok": bool(count), "db": True, "observations": count, "latest_date": latest,
+            "forecast_available": latest in (today.isoformat(), (today - timedelta(days=1)).isoformat()),
+            "historical_replay_available": bool(latest and latest < today.isoformat()),
+            "forecast_method": FORECAST_METHOD}
+
 
 @app.get("/models")
 def models():
-    # Prefer directory (reflects actual trained models). Fallback to DB list.
-    m_dir = _list_models_from_dir()
-    if m_dir:
-        return {"models": m_dir, "count": len(m_dir), "source": "models_dir"}
-    m_db = _list_models_from_db()
-    return {"models": m_db, "count": len(m_db), "source": "db"}
+    return {"models": [FORECAST_METHOD], "count": 1, "source": "persistence_baseline",
+            "commodities": [row[0] for row in query(
+                "SELECT DISTINCT commodity FROM observed_prices ORDER BY commodity")],
+            "forecast_horizon_days": 1}
+
 
 @app.get("/states")
-def list_states(commodity: str = Query(..., min_length=1)):
-    con = _connect()
-    q = """
-        SELECT DISTINCT state
-        FROM prices
-        WHERE LOWER(TRIM(commodity)) = LOWER(TRIM(?))
-        ORDER BY state
-    """
-    rows = [r[0] for r in con.execute(q, (commodity,)).fetchall()]
-    con.close()
-    return {"commodity": commodity, "states": rows}
+def states(commodity: MarketText):
+    rows = query("SELECT DISTINCT state FROM observed_prices WHERE commodity=? ORDER BY state", (commodity,))
+    return {"commodity": commodity, "states": [row[0] for row in rows]}
+
+
+@app.get("/districts")
+def districts(commodity: MarketText, state: MarketText):
+    rows = query("SELECT DISTINCT district FROM observed_prices WHERE commodity=? AND state=? ORDER BY district",
+                 (commodity, state))
+    return {"districts": [row[0] for row in rows]}
+
 
 @app.get("/markets")
-def list_markets(
-    commodity: str = Query(..., min_length=1),
-    state: str = Query(..., min_length=1),
-):
-    con = _connect()
-    q = """
-        SELECT DISTINCT market
-        FROM prices
-        WHERE LOWER(TRIM(commodity)) = LOWER(TRIM(?))
-          AND LOWER(TRIM(state))     = LOWER(TRIM(?))
-        ORDER BY market
-    """
-    rows = [r[0] for r in con.execute(q, (commodity, state)).fetchall()]
-    con.close()
-    return {"commodity": commodity, "state": state, "markets": rows}
+def markets(commodity: MarketText, state: MarketText, district: MarketText | None = None):
+    rows = query(
+        """SELECT DISTINCT market FROM observed_prices
+           WHERE commodity=? AND state=? AND (? IS NULL OR district=?) ORDER BY market""",
+        (commodity, state, district, district),
+    )
+    return {"commodity": commodity, "state": state, "markets": [row[0] for row in rows]}
+
+
+@app.get("/varieties")
+def varieties(commodity: MarketText, state: MarketText, district: MarketText, market: MarketText):
+    rows = query(
+        """SELECT DISTINCT variety FROM observed_prices
+           WHERE commodity=? AND state=? AND district=? AND market=? ORDER BY variety""",
+        (commodity, state, district, market),
+    )
+    return {"varieties": [row[0] for row in rows]}
+
 
 @app.get("/series_by_context")
-def series_by_context(
-    commodity: str = Query(..., min_length=1),
-    state: str     = Query(..., min_length=1),
-    market: str    = Query(..., min_length=1),
-    date: Optional[str] = None,
-    limit: int = 30
-):
-    """Return recent date/price history for charting (ascending by date)."""
-    con = _connect()
-    if date:
-        q = """SELECT DATE(date), modal_price FROM prices
-               WHERE LOWER(TRIM(commodity))=LOWER(TRIM(?))
-                 AND LOWER(TRIM(state))    =LOWER(TRIM(?))
-                 AND LOWER(TRIM(market))   =LOWER(TRIM(?))
-                 AND DATE(date) < DATE(?)
-               ORDER BY DATE(date) DESC LIMIT ?"""
-        params = (commodity, state, market, date, limit)
-    else:
-        q = """SELECT DATE(date), modal_price FROM prices
-               WHERE LOWER(TRIM(commodity))=LOWER(TRIM(?))
-                 AND LOWER(TRIM(state))    =LOWER(TRIM(?))
-                 AND LOWER(TRIM(market))   =LOWER(TRIM(?))
-               ORDER BY DATE(date) DESC LIMIT ?"""
-        params = (commodity, state, market, limit)
-    rows = con.execute(q, params).fetchall()
-    con.close()
-    rows = rows[::-1]  # ascending
-    return {
-        "commodity": commodity, "state": state, "market": market,
-        "dates": [r[0] for r in rows],
-        "prices": [float(r[1]) for r in rows],
-    }
+def series(commodity: MarketText, state: MarketText, market: MarketText, date: Date | None = None,
+           limit: int = Query(30, ge=1, le=365), district: MarketText | None = None,
+           variety: MarketText | None = None):
+    rows = context_rows(commodity, state, market, district, variety, date, limit)
+    return {"commodity": commodity, "state": state, "market": market, "district": district,
+            "variety": variety, "unit": UNIT, "aggregation": "daily median of reported modal prices",
+            "dates": [day for day, _ in rows], "prices": [price for _, price in rows]}
 
-@app.post("/predict_by_context", response_model=PredictOut)
-def predict_by_context(inp: PredictCtxIn):
-    # parse date if provided
-    cutoff_iso = None
-    if inp.date:
-        try:
-            cutoff_iso = datetime.strptime(inp.date, "%Y-%m-%d").date().isoformat()
-        except ValueError:
-            raise HTTPException(422, "Invalid 'date'. Use YYYY-MM-DD.")
 
-    # load model & window size
-    model, need = _load_model_and_need(inp.commodity)
+@app.post("/predict_by_context")
+def predict(context: PredictionContext):
+    today = market_today()
+    tomorrow = today + timedelta(days=1)
+    if context.historical_replay and context.date and context.date >= today:
+        raise HTTPException(422, "Choose a past date for historical replay.")
+    if not context.historical_replay and context.date not in (None, today, tomorrow):
+        raise HTTPException(422, "Choose today or tomorrow for a current estimate, or use historical replay.")
 
-    # fetch history
-    series = _fetch_modal_series(inp.commodity, inp.state, inp.market, cutoff_iso, need)
-    if not series:
-        raise HTTPException(422, f"No price history for {inp.commodity} in {inp.market}, {inp.state}.")
-
-    # pad if short
-    min_required = int(os.environ.get("MIN_REQUIRED", "3"))
-    strategy     = os.environ.get("PAD_STRATEGY", "edge")  # edge|mean|trend
-    padded = False
-    fixed = _ensure_length(series, need, min_required=min_required, strategy=strategy)
-    if fixed is None:
-        have = len(series)
-        raise HTTPException(422, f"Not enough history for {inp.commodity} in {inp.market}, {inp.state}. "
-                                 f"Have {have}, need {need} (min_required={min_required}).")
-    if len(series) < need:
-        padded = True
-
-    X = np.array(fixed, dtype=float).reshape(1, -1)
-    try:
-        yhat = float(model.predict(X)[0])
-    except Exception as e:
-        raise HTTPException(500, f"Model predict failed: {e}")
-
-    return PredictOut(
-        commodity=inp.commodity,
-        state=inp.state,
-        market=inp.market,
-        used_points=len(series),
-        window_size=need,
-        padded=padded,
-        predicted_next_price=round(yhat, 2),
-    )
-
-# --------- Dev tip ----------
-# uvicorn command to run:
-#   python -m uvicorn app:app --reload --port 8010
+    cutoff = context.date or (today - timedelta(days=1) if context.historical_replay else tomorrow)
+    rows = context_rows(context.commodity, context.state, context.market, context.district,
+                        context.variety, cutoff, 1)
+    if not rows:
+        raise HTTPException(422, "No observed price history for this selection before the requested date.")
+    source, price = rows[0]
+    next_day = Date.fromisoformat(source) + timedelta(days=1)
+    target = context.date or next_day
+    if not context.historical_replay and target < today:
+        raise HTTPException(422, f"A current estimate needs a quote from today or yesterday. Latest eligible quote: {source}.")
+    if target != next_day:
+        raise HTTPException(422, f"No observed price for the day before {target}. Latest eligible quote: {source}.")
+    return {"mode": "historical_replay" if context.historical_replay else "live_next_day",
+            "method": FORECAST_METHOD, "target_date": target, "observation_date": source,
+            "estimated_modal_price": price, "unit": UNIT, "commodity": context.commodity,
+            "state": context.state, "district": context.district, "market": context.market,
+            "variety": context.variety}

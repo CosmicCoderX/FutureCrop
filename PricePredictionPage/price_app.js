@@ -1,855 +1,789 @@
-/* Enhanced price_app.js – Future Crop AI
-   Compatible with backend endpoints + image folder support
-   Updated: fixes for predict_by_context payload, confidence handling,
-            more robust API helpers and minor UI fallbacks.
-*/
-
-const API_BASE = "https://futurecrop.onrender.com";
-const IMAGE_BASE = "/images"; // Folder containing crop images
-
-/* DOM refs */
-const $ = (id) => document.getElementById(id);
-const apiStatus = $("apiStatus");
-const apiStatusDot = $("apiStatusDot");
-const commodity = $("commodity");
-const stateSel = $("state");
-const marketSel = $("market");
-const predictBtn = $("predictBtn");
-const clearBtn = $("clearBtn");
-const modelCount = $("modelCount");
-const forecastPeriod = $("forecastPeriod");
-const toaster = $("toaster");
-const menuToggle = $("menuToggle");
-const sidebar = $("sidebar");
-const exportBtn = $("exportBtn");
-const fullscreenBtn = $("fullscreenBtn");
-
-const currentPriceEl = $("currentPrice");
-const predictedPriceEl = $("predictedPrice");
-const predictedPctEl = $("predictedPct");
-const peakMonthEl = $("peakMonth");
-const marketLabel = $("marketLabel");
-const metaWindow = $("metaWindow");
-const metaUsed = $("metaUsed");
-const metaPadded = $("metaPadded");
-const cropImg = $("cropImg");
-const cropName = $("cropName");
-const cropDesc = $("cropDesc");
-const resultBox = $("result");
-const confidenceBadge = $("confidenceBadge");
-const chartNote = $("chartNote");
-const loadingOverlay = $("loading");
-const insightsSection = $("insights");
-const insightsList = $("insightsList");
-const quickStats = $("quickStats");
-
-// State management
-let chartData = {
-  labels: [],
-  historical: [],
-  predicted: []
+const api = window.FutureCropAPI.price;
+const $ = id => document.getElementById(id);
+const selects = ["commodity", "state", "district", "market", "variety"].map($);
+const placeholders = ["Select a crop", "Select a state", "Select a district", "Select a market", "All varieties"];
+const responses = ["commodities", "states", "districts", "markets", "varieties"];
+const routes = ["/models", "/states", "/districts", "/markets", "/varieties"];
+const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 });
+const wpiMethods = {
+  last_value: "Last observed index",
+  seasonal_naive: "Seasonal naive (YoY)",
+  seasonal_ridge: "Seasonal ridge regression",
+  decision_tree: "Decision tree"
 };
 
-let cropDatabase = {}; // Will be loaded from crops.json
-
-/* Toast notifications */
-function toast(msg, bad = false) {
-  const n = document.createElement("div");
-  n.className = bad ? "toast error" : "toast";
-  n.textContent = msg;
-  toaster.appendChild(n);
-  setTimeout(() => {
-    n.style.animation = "slideInRight 0.4s ease-out reverse";
-    setTimeout(() => n.remove(), 400);
-  }, 3500);
-}
-
-/* Loading overlay */
-function showLoading(show = true) {
-  loadingOverlay.classList.toggle("hide", !show);
-}
-
-/* API wrappers */
-async function apiGet(path) {
-  try {
-    const r = await fetch(`${API_BASE}${path}`, { cache: "no-store" });
-    if (!r.ok) {
-      // try to extract a JSON error message
-      const txt = await r.text();
-      let data;
-      try { data = JSON.parse(txt); } catch { data = null; }
-      throw new Error(data?.detail || txt || `${r.status} ${r.statusText}`);
-    }
-    return await r.json();
-  } catch (err) {
-    console.error("apiGet error:", path, err);
-    throw err;
-  }
-}
-
-async function apiPost(path, body) {
-  try {
-    const r = await fetch(`${API_BASE}${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
-    });
-    const txt = await r.text();
-    let data;
-    try { data = JSON.parse(txt); } catch { data = { raw: txt }; }
-    if (!r.ok) {
-      throw new Error(data?.detail || txt || `${r.status} ${r.statusText}`);
-    }
-    return data;
-  } catch (err) {
-    console.error("apiPost error:", path, err);
-    throw err;
-  }
-}
-
-/* Load crop database from JSON */
-async function loadCropDatabase() {
-  try {
-    const response = await fetch("/crops.json", { cache: "no-store" });
-    
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
-
-    const data = await response.json();
-
-    if (!data || typeof data !== "object") {
-      throw new Error("Invalid JSON format");
-    }
-
-    cropDatabase = data;
-    console.log("Crop database loaded:", Object.keys(cropDatabase).length, "crops");
-
-  } catch (err) {
-    console.error("Failed to load crops.json:", err);
-
-    cropDatabase = {}; // Use empty object — not stale fallback crops
-  }
-}
-
-
-/* DOM helpers */
-function fillSelect(sel, items, placeholder = "Select…") {
-  sel.innerHTML = `<option value="">${placeholder}</option>` + 
-    items.map(i => `<option value="${i}">${i}</option>`).join("");
-  sel.disabled = items.length === 0;
-}
-
-function setDisabled(sel, flag, placeholder) {
-  sel.disabled = flag;
-  if (placeholder !== undefined) {
-    sel.innerHTML = `<option value="">${placeholder}</option>`;
-  }
-}
-
-/* Initialize app */
+let choicesRevision = 0;
+let historyRevision = 0;
 let chart;
-window.addEventListener("DOMContentLoaded", init);
+let wpiChart;
+let history = { dates: [], prices: [] };
+let lastWpiExport = null;
+let crops = {};
 
-async function init() {
-  await loadCropDatabase();
-  
-  // Check API health
-  try {
-    const health = await apiGet("/health");
-    // backend returns various shapes; presence of obj means ok
-    apiStatus.textContent = "API: Online";
-    apiStatusDot.classList.add("online");
-    apiStatusDot.classList.remove("offline");
-    console.log("API health:", health);
-  } catch (e) {
-    apiStatus.textContent = "API: Offline";
-    apiStatusDot.classList.add("offline");
-    apiStatusDot.classList.remove("online");
-    toast("Backend not reachable. Please start your backend server.", true);
-  }
-
-  // Load models (commodities)
-  try {
-    const m = await apiGet("/models");
-    const list = m.models || [];
-    fillSelect(commodity, list, "Select a crop…");
-    modelCount.textContent = `${m.count ?? list.length} models available`;
-  } catch (e) {
-    fillSelect(commodity, [], "(no models)");
-    modelCount.textContent = "0 models";
-    toast("Failed to load model list.", true);
-  }
-
-  setDisabled(stateSel, true, "Select crop first…");
-  setDisabled(marketSel, true, "Select state first…");
-
-  setupChart();
-  setupEventListeners();
+function showToast(message, error = false) {
+  const toaster = $("toaster");
+  if (!toaster) return;
+  const toast = document.createElement("div");
+  toast.className = `toast${error ? " error" : ""}`;
+  toast.textContent = message;
+  toaster.appendChild(toast);
+  setTimeout(() => toast.remove(), 3400);
 }
 
-/* Setup event listeners */
-function setupEventListeners() {
-  // Sidebar toggle
-  if (menuToggle) {
-    menuToggle.addEventListener("click", () => {
-      sidebar.classList.toggle("collapsed");
-      document.querySelector(".topbar").classList.toggle("sidebar-collapsed");
-      document.querySelector(".main-grid").classList.toggle("sidebar-collapsed");
-      document.querySelector(".footer").classList.toggle("sidebar-collapsed");
+function options(index, values) {
+  selects[index].replaceChildren(
+    new Option(placeholders[index], ""),
+    ...values.map(value => new Option(value, value))
+  );
+  selects[index].disabled = !values.length;
+}
+
+function context(count = selects.length) {
+  return Object.fromEntries(
+    selects.slice(0, count).filter(select => select.value).map(select => [select.id, select.value])
+  );
+}
+
+function get(route, values) {
+  const search = new URLSearchParams(values);
+  return futureCropJson(`${api}${route}${search.size ? "?" + search : ""}`, { cache: "no-store" });
+}
+
+function notify(message, type = "success") {
+  const target = $("result");
+  target.textContent = message;
+  target.classList.toggle("hide", !message);
+  target.classList.remove("error", "replay");
+  if (type === true || type === "error") {
+    target.classList.add("error");
+    target.setAttribute("role", "alert");
+  } else {
+    if (type === "replay") target.classList.add("replay");
+    target.setAttribute("role", "status");
+  }
+}
+
+function resetEstimateDisplay() {
+  const predPct = $("predictedPct");
+  $("predictedPrice").textContent = "—";
+  predPct.textContent = "—";
+  predPct.classList.remove("positive", "negative");
+  if (chart) {
+    chart.data.labels = [...history.dates];
+    chart.data.datasets[0].data = [...history.prices];
+    chart.data.datasets[1].data = [];
+    chart.update();
+  }
+}
+
+function showHistory(data) {
+  history = data;
+  const prices = data.prices || [];
+  const dates = data.dates || [];
+  const last = prices.at(-1);
+  const highest = prices.length ? Math.max(...prices) : undefined;
+  const lowest = prices.length ? Math.min(...prices) : undefined;
+  const avg = prices.length ? prices.reduce((sum, val) => sum + val, 0) / prices.length : undefined;
+
+  $("currentPrice").textContent = last === undefined ? "—" : rupees.format(last);
+  $("currentDateSub").textContent = dates.at(-1) ? `as of ${dates.at(-1)}` : "per quintal";
+  $("peakMonth").textContent = highest === undefined ? "—" : rupees.format(highest);
+  if (highest !== undefined) {
+    const peakDate = dates[prices.indexOf(highest)];
+    $("peakSub").textContent = peakDate ? `recorded ${peakDate}` : "per quintal";
+  } else {
+    $("peakSub").textContent = "per quintal";
+  }
+
+  $("marketLabel").textContent = [data.market, data.district, data.state].filter(Boolean).join(" · ") || "No market selected";
+  $("metaWindow").textContent = dates[0] || "—";
+  $("metaUsed").textContent = dates.at(-1) || "—";
+  $("metaCount").textContent = dates.length ? `${dates.length} day${dates.length === 1 ? "" : "s"}` : "—";
+  $("chartNote").textContent = last === undefined ? "" : "Daily median of reported modal prices (₹/quintal).";
+
+  $("marketStats").hidden = !prices.length;
+  if (prices.length) {
+    $("statMin").textContent = rupees.format(lowest);
+    $("statAvg").textContent = rupees.format(avg);
+    $("statSpread").textContent = rupees.format(highest - lowest);
+  }
+
+  $("historyCountBadge").textContent = `${dates.length} day${dates.length === 1 ? "" : "s"}`;
+  $("historyTable").replaceChildren(...dates.map((date, i) => {
+    const row = document.createElement("tr");
+    row.insertCell().textContent = date;
+    const priceCell = row.insertCell();
+    priceCell.className = "num";
+    priceCell.textContent = rupees.format(prices[i]);
+    return row;
+  }));
+  $("historyDetails").hidden = !dates.length;
+  $("chartEmpty").classList.toggle("hide", Boolean(dates.length));
+
+  resetEstimateDisplay();
+}
+
+function plotEstimateOnChart(estimate) {
+  if (!chart || !history.dates.length) return;
+  const labels = [...history.dates];
+  const observed = [...history.prices];
+  const targetDate = estimate.target_date;
+  const estPrice = estimate.estimated_modal_price;
+
+  let estimateSeries;
+  if (labels.includes(targetDate)) {
+    const idx = labels.indexOf(targetDate);
+    estimateSeries = labels.map((_, i) => (i === idx ? estPrice : null));
+  } else {
+    labels.push(targetDate);
+    observed.push(null);
+    estimateSeries = labels.map((_, i) => {
+      if (i === labels.length - 2) return history.prices.at(-1);
+      if (i === labels.length - 1) return estPrice;
+      return null;
     });
   }
 
-  // Cascading selects
-  commodity.addEventListener("change", handleCommodityChange);
-  stateSel.addEventListener("change", handleStateChange);
-  
-  // Action buttons
-  predictBtn.addEventListener("click", handlePredict);
-  clearBtn.addEventListener("click", handleClear);
-  exportBtn.addEventListener("click", handleExport);
-  fullscreenBtn.addEventListener("click", handleFullscreen);
+  chart.data.labels = labels;
+  chart.data.datasets[0].data = observed;
+  chart.data.datasets[1].data = estimateSeries;
+  chart.update();
 }
 
-/* Handle commodity selection */
-async function handleCommodityChange() {
-  const c = commodity.value.trim();
-  setDisabled(stateSel, true, "Loading states…");
-  setDisabled(marketSel, true, "Select state first…");
-  clearCards();
-  
-  if (!c) {
-    setDisabled(stateSel, true, "Select crop first…");
-    return;
-  }
+const cropImageAliases = {
+  apple: "apple.jpg",
+  arhar: "wpi/arhar.jpg",
+  arhardal: "wpi/arhar.jpg",
+  bajra: "bajra.jpg",
+  banana: "banana.jpg",
+  barley: "wpi/barley.jpg",
+  bengalgram: "wpi/gram.jpg",
+  bengalgramdal: "wpi/gram.jpg",
+  bittergourd: "bittergourd.jpg",
+  blackgram: "blackgram.jpg",
+  blackgramdal: "wpi/urad.jpg",
+  bottlegourd: "bottlegourd.jpeg",
+  brinjal: "brinjal.jpg",
+  cabbage: "cabbage.jpeg",
+  capsicum: "capsicum.webp",
+  carrot: "carrot.webp",
+  cauliflower: "cauliflower.jpg",
+  chana: "chickpea.jpg",
+  chickpea: "chickpea.jpg",
+  chilly: "greenchilli.jpg",
+  chilli: "greenchilli.jpg",
+  coconut: "coconut.jpg",
+  coffee: "coffee.jpg",
+  copra: "wpi/copra.jpg",
+  coriander: "coriander.jpg",
+  cotton: "cotton.jpg",
+  garlic: "garlic.jpg",
+  gram: "wpi/gram.jpg",
+  grapes: "grapes.jpg",
+  greenchilli: "greenchilli.jpg",
+  greenchilly: "greenchilli.jpg",
+  greengram: "mungbean.jpg",
+  groundnut: "groundnut.jpg",
+  jowar: "jowar.jpg",
+  jute: "jute.jpg",
+  kabuli: "chickpea.jpg",
+  kidneybeans: "kidneybeans.jpg",
+  lentil: "lentil.jpg",
+  maize: "maize.jpg",
+  mango: "mango.jpg",
+  masoor: "wpi/masoor.jpg",
+  moong: "mungbean.jpg",
+  mothbeans: "mothbeans.jpeg",
+  mungbean: "mungbean.jpg",
+  muskmelon: "muskmelon.jpg",
+  mustard: "mustard.jpeg",
+  nigerseed: "wpi/niger.jpg",
+  onion: "onion.jpg",
+  orange: "orange.jpg",
+  paddy: "wpi/paddy.jpg",
+  papaya: "papaya.jpg",
+  pigeonpeas: "pigeonpeas.jpg",
+  pomegranate: "pomegranate.jpg",
+  potato: "potato.jpg",
+  pumpkin: "pumpkin.jpg",
+  ragi: "wpi/ragi.jpg",
+  rapeseed: "wpi/rape.jpg",
+  redgram: "pigeonpeas.jpg",
+  rice: "rice.jpg",
+  safflower: "wpi/safflower.jpg",
+  sesamum: "wpi/sesamum.jpg",
+  soyabean: "soybean.jpg",
+  soybean: "soybean.jpg",
+  spinach: "spinach.jpg",
+  sugarcane: "sugarcane.jpg",
+  sunflower: "sunflower.jpeg",
+  tinda: "tinda.png",
+  tomato: "tomato.jpg",
+  turmeric: "turmeric.jpg",
+  urad: "wpi/urad.jpg",
+  watermelon: "watermelon.jpg",
+  wheat: "wheat.jpg"
+};
 
-  // Update crop info from database
-  updateCropInfo(c);
-
-  try {
-    const res = await apiGet(`/states?commodity=${encodeURIComponent(c)}`);
-    fillSelect(stateSel, res.states || [], "Select a state…");
-  } catch (err) {
-    console.error(err);
-    setDisabled(stateSel, true, "States unavailable");
-    toast("Could not load states for this crop.", true);
-  }
+function normalizeCropKey(text) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/\([^)]*\)/g, " ")
+    .replace(/\s+-\s+.*$/, "")
+    .replace(/[^a-z0-9]+/g, "");
 }
 
-/* Update crop information display */
-function updateCropInfo(selectedCrop) {
-  const info =
-    cropDatabase[selectedCrop] ||
-    cropDatabase[selectedCrop.charAt(0).toUpperCase() + selectedCrop.slice(1)] ||
-    Object.values(cropDatabase).find(
-      (c) => (c.name || "").toLowerCase() === selectedCrop.toLowerCase()
-    );
+function resolveCropMeta(rawName) {
+  if (!rawName) return null;
+  const lower = rawName.trim().toLowerCase();
+  const baseNorm = normalizeCropKey(rawName);
+  let matched = null;
 
-  if (info) {
-    cropName.textContent = info.name || selectedCrop;
-    cropDesc.textContent = info.desc || "";
-
-    if (info.image) {
-      // keep path relative to images folder unless absolute url provided
-      cropImg.src = info.image.startsWith("http") ? info.image : `${IMAGE_BASE}/${info.image}`;
-      cropImg.alt = info.name || selectedCrop;
-    } else {
-      cropImg.src = "";
-      cropImg.alt = selectedCrop;
+  for (const [key, entry] of Object.entries(crops)) {
+    const keyLower = key.toLowerCase();
+    const entryNameLower = entry.name?.toLowerCase() || "";
+    if (
+      keyLower === lower ||
+      entryNameLower === lower ||
+      normalizeCropKey(key) === baseNorm ||
+      normalizeCropKey(entry.name) === baseNorm
+    ) {
+      matched = entry;
+      break;
     }
-  } else {
-    cropName.textContent = selectedCrop;
-    cropDesc.textContent = "Crop information being updated. Check back soon!";
-    cropImg.src = "";
-    cropImg.alt = selectedCrop;
-  }
-}
-
-
-/* Handle state selection */
-async function handleStateChange() {
-  const c = commodity.value.trim();
-  const s = stateSel.value.trim();
-  setDisabled(marketSel, true, "Loading markets…");
-  clearCards();
-  
-  if (!c || !s) {
-    setDisabled(marketSel, true, "Select state first…");
-    return;
   }
 
-  try {
-    const res = await apiGet(`/markets?commodity=${encodeURIComponent(c)}&state=${encodeURIComponent(s)}`);
-    fillSelect(marketSel, res.markets || [], "Select a market…");
-  } catch (err) {
-    console.error(err);
-    setDisabled(marketSel, true, "Markets unavailable");
-    toast("Could not load markets for that state.", true);
-  }
-}
-
-/* Validate inputs */
-function validate() {
-  const c = commodity.value.trim();
-  const s = stateSel.value.trim();
-  const m = marketSel.value.trim();
-  
-  if (!c) {
-    toast("Please select a crop.", true);
-    return null;
-  }
-  if (!s) {
-    toast("Please select a state.", true);
-    return null;
-  }
-  if (!m) {
-    toast("Please select a market.", true);
-    return null;
-  }
-  
+  const imageFile = matched?.image || cropImageAliases[baseNorm] || null;
   return {
-    commodity: c,
-    state: s,
-    market: m,
-    // Keep period for series endpoint (not used by predict_by_context)
-    period: Number(forecastPeriod.value || 12)
+    name: matched?.name || rawName,
+    desc: matched?.desc || `Market price series and seasonal mandi records for ${rawName}.`,
+    icon: matched?.icon || "🌾",
+    image: imageFile,
+    requirements: matched?.requirements || null
   };
 }
 
-/* Handle prediction */
-async function handlePredict() {
-  const q = validate();
-  if (!q) return;
+function showCrop() {
+  const name = selects[0].value;
+  const item = resolveCropMeta(name);
+  $("cropName").textContent = item?.name || "—";
+  $("cropDesc").textContent = item?.desc || "Select a crop to see agronomic notes and market window details.";
+  $("cropImgPlaceholder").textContent = item?.icon || "🌾";
 
-  predictBtn.disabled = true;
-  showLoading(true);
-  resultBox.classList.add("hide");
-  insightsSection.classList.add("hide");
-  quickStats.classList.add("hide");
-  chartNote.textContent = "";
-  resetChartUI();
-
-  try {
-    // prepare payload for predict_by_context (the backend expects commodity/state/market/date)
-    const predictPayload = {
-      commodity: q.commodity,
-      state: q.state,
-      market: q.market,
-      date: null
-    };
-
-    const resp = await apiPost("/predict_by_context", predictPayload);
-    
-    // Update metadata (use backend fields if present)
-    metaWindow.textContent = resp.window_size ?? "—";
-    metaUsed.textContent = resp.used_points ?? "—";
-    metaPadded.textContent = resp.padded ? "Yes" : "No";
-    
-    // Confidence: backend doesn't provide confidence by default; be defensive
-    const confidence = resp.confidence ?? resp.conf ?? null;
-    if (confidence !== null && confidence !== undefined) {
-      const pct = Math.round(Number(confidence) * 100);
-      confidenceBadge.innerHTML = `
-        <span class="badge-icon">🎯</span>
-        <span>${pct}% Confidence</span>
-      `;
-    } else {
-      confidenceBadge.innerHTML = '<span class="badge-icon">🎯</span><span>— Confidence</span>';
+  const image = $("cropImg");
+  image.onload = null;
+  image.onerror = () => {
+    image.hidden = true;
+    image.removeAttribute("src");
+  };
+  if (item?.image) {
+    const nextSrc = `/images/${item.image}`;
+    image.hidden = false;
+    if (image.getAttribute("src") !== nextSrc) {
+      image.src = nextSrc;
     }
-
-    // Show prediction result
-    if (resp.predicted_next_price !== undefined) {
-      const priceIN = Number(resp.predicted_next_price).toLocaleString("en-IN");
-      resultBox.innerHTML = `<strong>Predicted next price:</strong> ₹${priceIN}`;
-      resultBox.classList.remove("hide");
-    } else {
-      resultBox.classList.add("hide");
-    }
-
-    // Update crop info from response or database
-    if (resp.crop_info) {
-      cropName.textContent = resp.crop_info.name || q.commodity;
-      cropDesc.textContent = resp.crop_info.desc || "—";
-      if (resp.crop_info.image) {
-        cropImg.src = resp.crop_info.image;
-      }
-    } else {
-      updateCropInfo(q.commodity);
-    }
-
-    // Draw chart with series data (uses q.period internally)
-    await drawSeries(q, resp);
-    
-    // Generate insights
-    generateInsights(resp, q);
-    
-    toast("Prediction completed successfully! 🎉");
-  } catch (e) {
-    console.error("Prediction error:", e);
-    toast(`Prediction failed: ${e.message || e}`, true);
-    chartNote.textContent = "Chart not updated due to error.";
-  } finally {
-    predictBtn.disabled = false;
-    showLoading(false);
-  }
-}
-
-/* Generate market insights */
-function generateInsights(resp, query) {
-  const insights = [];
-  
-  // If backend exposes a confidence-like field, we use it
-  const confRaw = resp.confidence ?? resp.conf ?? null;
-  if (confRaw !== null && confRaw !== undefined) {
-    const conf = Math.round(Number(confRaw) * 100);
-    if (conf >= 80) {
-      insights.push("🎯 High confidence prediction - strong historical data patterns detected.");
-    } else if (conf >= 60) {
-      insights.push("📊 Moderate confidence - consider market volatility in planning.");
-    } else {
-      insights.push("⚠️ Lower confidence - limited historical data available.");
-    }
-  }
-
-  if (chartData.predicted.length > 0 && chartData.historical.length > 0) {
-    const lastHist = chartData.historical[chartData.historical.length - 1];
-    const lastPred = chartData.predicted[chartData.predicted.length - 1];
-    if (lastHist !== null && lastHist !== undefined && lastHist !== 0) {
-      const change = ((lastPred - lastHist) / lastHist) * 100;
-      if (change > 10) {
-        insights.push("📈 Significant price increase expected - good time to hold inventory.");
-      } else if (change < -10) {
-        insights.push("📉 Price decline forecasted - consider selling sooner.");
-      } else {
-        insights.push("➡️ Relatively stable prices expected in the forecast period.");
-      }
-    }
-  }
-
-  if (query.period >= 6) {
-    insights.push("📅 Long-term forecast - monitor regularly for market changes.");
-  }
-
-  if (resp.padded) {
-    insights.push("ℹ️ Prediction uses interpolated data due to gaps in historical records.");
-  }
-
-  if (insights.length > 0) {
-    insightsList.innerHTML = insights
-      .map(text => `<div class="insight-item">${text}</div>`)
-      .join("");
-    insightsSection.classList.remove("hide");
   } else {
-    insightsSection.classList.add("hide");
+    image.hidden = true;
+    image.removeAttribute("src");
+  }
+  image.alt = item?.name || "Crop preview";
+
+  const reqBox = $("cropReqs");
+  const reqs = item?.requirements;
+  if (reqs) {
+    const pairs = [
+      ["Temp", reqs.temp],
+      ["Humidity", reqs.humidity],
+      ["Rainfall", reqs.rainfall],
+      ["pH", reqs.ph]
+    ].filter(([, val]) => Boolean(val));
+    reqBox.replaceChildren(...pairs.map(([label, val]) => {
+      const pill = document.createElement("span");
+      pill.className = "req-pill";
+      const strong = document.createElement("strong");
+      strong.textContent = label;
+      pill.append(strong, document.createTextNode(val));
+      return pill;
+    }));
+    reqBox.classList.toggle("hide", !pairs.length);
+  } else {
+    reqBox.replaceChildren();
+    reqBox.classList.add("hide");
   }
 }
 
-/* Clear form and data */
-function handleClear() {
-  commodity.value = "";
-  setDisabled(stateSel, true, "Select crop first…");
-  setDisabled(marketSel, true, "Select state first…");
-  clearCards();
-  resetChart();
-  insightsSection.classList.add("hide");
-  quickStats.classList.add("hide");
-  toast("Selection cleared");
+async function changeSelection(index) {
+  const revision = ++choicesRevision;
+  historyRevision++;
+  $("loading").classList.add("hide");
+  $("predictBtn").disabled = false;
+  for (let i = index + 1; i < selects.length; i++) options(i, []);
+  showHistory({ dates: [], prices: [] });
+  notify("");
+  if (index <= 0) showCrop();
+  if (index >= selects.length - 1 || (index >= 0 && !selects[index].value)) return;
+  try {
+    const next = index + 1;
+    const data = await get(routes[next], context(next));
+    if (choicesRevision === revision) {
+      const list = data[responses[next]];
+      options(next, list);
+      if (next === 0) $("modelCount").textContent = `${data.commodities.length} crops with records`;
+      return list;
+    }
+  } catch (error) {
+    if (choicesRevision === revision) notify(error.message, true);
+  }
+  return [];
 }
 
-/* Export chart data */
-function handleExport() {
-  if (chartData.labels.length === 0) {
-    toast("No data to export. Run a prediction first.", true);
+async function loadEstimate() {
+  const values = context();
+  if (selects.slice(0, 4).some(select => !select.value)) {
+    notify("Select a crop, state, district and market.", true);
     return;
   }
-
-  const csvContent = "data:text/csv;charset=utf-8," +
-    "Date,Historical Price,Predicted Price\n" +
-    chartData.labels.map((label, i) => {
-      const hist = chartData.historical[i] || "";
-      const pred = chartData.predicted[i] || "";
-      return `${label},${hist},${pred}`;
-    }).join("\n");
-
-  const encodedUri = encodeURI(csvContent);
-  const link = document.createElement("a");
-  link.setAttribute("href", encodedUri);
-  link.setAttribute("download", `crop_forecast_${Date.now()}.csv`);
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  
-  toast("Data exported successfully! 📥");
-}
-
-/* Toggle fullscreen chart */
-function handleFullscreen() {
-  const chartPanel = document.querySelector(".chart-panel");
-  if (!document.fullscreenElement) {
-    chartPanel.requestFullscreen().catch(err => {
-      toast("Fullscreen not supported on this browser.", true);
+  const revision = ++historyRevision;
+  const button = $("predictBtn");
+  button.disabled = true;
+  $("loading").classList.remove("hide");
+  notify("");
+  try {
+    const data = await get("/series_by_context", values);
+    if (historyRevision !== revision) return;
+    showHistory(data);
+    const historical = $("historicalReplay").checked;
+    const estimate = await futureCropJson(`${api}/predict_by_context`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...values, historical_replay: historical })
     });
-  } else {
-    document.exitFullscreen();
+    if (historyRevision !== revision) return;
+
+    $("predictedPrice").textContent = rupees.format(estimate.estimated_modal_price);
+    const predPct = $("predictedPct");
+    const lastPrice = data.prices.at(-1);
+    if (lastPrice && lastPrice > 0) {
+      const pct = ((estimate.estimated_modal_price - lastPrice) / lastPrice) * 100;
+      const sign = pct > 0 ? "+" : "";
+      predPct.textContent = `${estimate.target_date} · ${sign}${pct.toFixed(1)}% vs latest`;
+      predPct.classList.toggle("positive", pct > 0.05);
+      predPct.classList.toggle("negative", pct < -0.05);
+    } else {
+      predPct.textContent = `${estimate.target_date} · per quintal`;
+      predPct.classList.remove("positive", "negative");
+    }
+
+    plotEstimateOnChart(estimate);
+    const label = historical ? "Historical replay" : "Next-day estimate";
+    notify(
+      `${label} for ${estimate.target_date}: ${rupees.format(estimate.estimated_modal_price)}/quintal. `
+      + `Baseline carries forward the observed price from ${estimate.observation_date}.`,
+      historical ? "replay" : "success"
+    );
+  } catch (error) {
+    if (historyRevision === revision) notify(error.message, true);
+  } finally {
+    if (historyRevision === revision) {
+      button.disabled = false;
+      $("loading").classList.add("hide");
+    }
   }
 }
 
-/* Chart.js setup */
+async function loadSampleMarket() {
+  const sampleBtn = $("sampleBtn");
+  sampleBtn.disabled = true;
+  const preferred = ["Brinjal", "Gujarat", "Amreli", "Damnagar", "Other"];
+  try {
+    if (!selects[0].options.length || selects[0].disabled) {
+      await changeSelection(-1);
+    }
+    for (let i = 0; i < selects.length; i++) {
+      const select = selects[i];
+      const available = [...select.options].map(opt => opt.value).filter(Boolean);
+      if (!available.length) break;
+      const choice = available.includes(preferred[i]) ? preferred[i] : available[0];
+      select.value = choice;
+      if (i < selects.length - 1) {
+        await changeSelection(i);
+      }
+    }
+    await loadEstimate();
+    closeMobileSidebar();
+    showToast("Sample mandi data loaded.");
+  } catch (error) {
+    notify(error.message, true);
+  } finally {
+    sampleBtn.disabled = false;
+  }
+}
+
+function downloadCsv(filename, headerRow, dataRows) {
+  const csv = [headerRow, ...dataRows].join("\n");
+  const link = document.createElement("a");
+  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportHistory() {
+  if (!history.dates.length) {
+    showToast("Load price history before exporting.", true);
+    return;
+  }
+  const rows = history.dates.map((date, i) => `${date},${history.prices[i]}`);
+  downloadCsv("futurecrop-market-history.csv", "Date,Modal price (INR/quintal)", rows);
+  showToast("Mandi price history exported.");
+}
+
+function exportWpi() {
+  if (!lastWpiExport?.rows?.length) {
+    showToast("Load a WPI forecast before exporting.", true);
+    return;
+  }
+  const { crop, period, rows } = lastWpiExport;
+  const replay = period === "backtest";
+  const header = replay ? "Month,Estimate,Last-value baseline,Observed" : "Month,Estimate,Last-value baseline";
+  const lines = rows.map(item => [item.month, item.estimate, item.baseline, ...(replay ? [item.actual] : [])].join(","));
+  downloadCsv(`futurecrop-wpi-${crop.toLowerCase()}-${period}.csv`, header, lines);
+  showToast(`WPI ${crop} forecast exported.`);
+}
+
 function setupChart() {
-  const ctx = $("priceChart").getContext("2d");
-  
-  chart = new Chart(ctx, {
+  if (typeof Chart === "undefined") {
+    $("priceChart").parentElement.hidden = true;
+    return;
+  }
+  const canvas = $("priceChart");
+  const ctx = canvas.getContext("2d");
+  const gradient = ctx.createLinearGradient(0, 0, 0, 320);
+  gradient.addColorStop(0, "rgba(55, 212, 132, 0.28)");
+  gradient.addColorStop(1, "rgba(55, 212, 132, 0.0)");
+
+  chart = new Chart(canvas, {
     type: "line",
     data: {
       labels: [],
       datasets: [
         {
-          label: "Historical",
+          label: "Observed modal price",
           data: [],
+          borderColor: "#37d484",
+          backgroundColor: gradient,
           fill: "start",
-          backgroundColor: createGradient(ctx, "hist"),
-          borderColor: "#4bd07a",
-          pointRadius: 3,
+          tension: 0.28,
+          borderWidth: 2.5,
+          pointRadius: 4,
           pointHoverRadius: 6,
-          pointBackgroundColor: "#4bd07a",
-          tension: 0.3,
-          borderWidth: 3
+          pointBackgroundColor: "#37d484",
+          pointBorderColor: "#070908",
+          pointBorderWidth: 1.5
         },
         {
-          label: "Predicted",
+          label: "Estimated price",
           data: [],
-          fill: false,
           borderColor: "#f0b63a",
-          pointStyle: "rectRot",
-          pointRadius: 5,
-          pointHoverRadius: 8,
+          backgroundColor: "#f0b63a",
+          borderDash: [6, 5],
+          borderWidth: 2.5,
+          tension: 0,
+          fill: false,
+          pointRadius: ctx => (ctx.dataIndex === ctx.dataset.data.length - 1 ? 6 : 0),
+          pointHoverRadius: 7,
           pointBackgroundColor: "#f0b63a",
-          borderDash: [8, 4],
-          borderWidth: 3
+          pointBorderColor: "#070908",
+          pointBorderWidth: 2
         }
       ]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      interaction: {
-        mode: "index",
-        intersect: false
-      },
-      scales: {
-        x: {
-          grid: {
-            color: "rgba(255,255,255,0.04)",
-            drawBorder: false
-          },
-          ticks: {
-            color: "#95a0a0",
-            font: { size: 11, weight: "600" }
-          }
-        },
-        y: {
-          grid: {
-            color: "rgba(255,255,255,0.03)",
-            drawBorder: false
-          },
-          ticks: {
-            color: "#95a0a0",
-            font: { size: 11, weight: "600" },
-            callback: function(value) {
-              return "₹" + value.toLocaleString("en-IN");
-            }
-          },
-          beginAtZero: false
-        }
-      },
+      interaction: { mode: "index", intersect: false },
       plugins: {
         legend: { display: false },
         tooltip: {
-          enabled: true,
-          backgroundColor: "rgba(21, 23, 24, 0.95)",
-          titleColor: "#e6efea",
-          bodyColor: "#95a0a0",
-          borderColor: "rgba(255,255,255,0.1)",
+          backgroundColor: "rgba(13, 17, 15, 0.95)",
+          titleColor: "#ecf3ef",
+          bodyColor: "#cbd6d1",
+          borderColor: "rgba(255,255,255,0.14)",
           borderWidth: 1,
-          padding: 12,
-          displayColors: true,
+          padding: 10,
           callbacks: {
-            label: function(context) {
-              let label = context.dataset.label || "";
-              if (label) label += ": ";
-              if (context.parsed.y !== null) {
-                label += "₹" + context.parsed.y.toLocaleString("en-IN");
-              }
-              return label;
-            }
+            label: item => `${item.dataset.label}: ${rupees.format(item.parsed.y)}`
           }
         }
       },
-      animation: {
-        duration: 800,
-        easing: "easeInOutQuart"
+      scales: {
+        x: {
+          ticks: { color: "#93a19d", maxRotation: 0 },
+          grid: { color: "rgba(255, 255, 255, 0.05)" }
+        },
+        y: {
+          ticks: { color: "#93a19d", callback: value => rupees.format(value) },
+          grid: { color: "rgba(255, 255, 255, 0.06)" }
+        }
       }
     }
   });
-
-  window.addEventListener("resize", () => {
-    if (chart) updateGradients();
-  });
 }
 
-/* Gradient helpers */
-function createGradient(ctx, which) {
-  const w = ctx.canvas.width;
-  const h = ctx.canvas.height;
-  
-  if (which === "hist") {
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, "rgba(58,200,123,0.25)");
-    g.addColorStop(0.5, "rgba(58,200,123,0.10)");
-    g.addColorStop(1, "rgba(20,30,18,0.02)");
-    return g;
-  }
-  
-  const g2 = ctx.createLinearGradient(0, 0, 0, h);
-  g2.addColorStop(0, "rgba(240,182,58,0.15)");
-  g2.addColorStop(1, "rgba(199,123,26,0.02)");
-  return g2;
-}
+function setupWpi() {
+  const form = $("wpiForm");
+  const crop = $("wpiCrop");
+  const period = $("wpiPeriod");
+  const button = $("wpiSubmit");
+  const status = $("wpiStatus");
+  const results = $("wpiResults");
+  const actualHeader = $("wpiActual");
+  const canvas = $("wpiChart");
+  if (typeof Chart === "undefined") canvas.parentElement.hidden = true;
 
-function updateGradients() {
-  const ctx = chart.ctx;
-  chart.data.datasets[0].backgroundColor = createGradient(ctx, "hist");
-  chart.update("none");
-}
+  async function loadForecast() {
+    if (!crop.value) return;
+    button.disabled = crop.disabled = period.disabled = true;
+    status.classList.remove("error");
+    status.textContent = "Loading monthly WPI forecast…";
+    try {
+      const data = await get("/wpi/forecast", { crop: crop.value });
+      const replay = period.value === "backtest";
+      const rows = data[period.value];
+      const testPeriod = `${data.backtest[0].month} to ${data.backtest.at(-1).month}`;
+      const selected = data.holdout_scores[data.method];
+      const baseline = data.holdout_scores.last_value;
 
-/* Chart reset helpers */
-function resetChart() {
-  if (!chart) return;
-  chart.data.labels = [];
-  chart.data.datasets[0].data = [];
-  chart.data.datasets[1].data = [];
-  chartData = { labels: [], historical: [], predicted: [] };
-  chart.update();
-}
+      status.textContent = `${data.crop} uses ${wpiMethods[data.method]}. `
+        + `Holdout MAE (${testPeriod}): ${selected.mae} vs ${baseline.mae} baseline. `
+        + (replay ? `Estimates generated before ${rows[0].month}.` : `Projected 12 months from ${data.observed_through}.`);
 
-function resetChartUI() {
-  currentPriceEl.textContent = "—";
-  predictedPriceEl.textContent = "—";
-  predictedPctEl.textContent = "";
-  peakMonthEl.textContent = "—";
-  marketLabel.textContent = "—";
-  chartNote.textContent = "";
-}
+      const photo = $("wpiPhoto");
+      photo.alt = data.crop;
+      photo.onerror = () => { photo.style.display = "none"; };
+      photo.style.display = "block";
+      photo.src = "/images/wpi/" + encodeURIComponent(data.crop.toLowerCase()) + ".jpg";
 
-/* Fetch and draw series data */
-function seriesEndpoint(q) {
-  const p = new URLSearchParams({
-    commodity: q.commodity,
-    state: q.state,
-    market: q.market,
-    period: String(q.period || 12)
-  });
-  return `${API_BASE}/series_by_context?${p.toString()}`;
-}
+      $("wpiCropName").textContent = data.crop;
+      $("wpiRange").textContent = `${rows[0].month} to ${rows.at(-1).month} · ${data.unit}`;
+      $("wpiMethodValue").textContent = wpiMethods[data.method] || data.method;
+      $("wpiMaeValue").textContent = `${selected.mae} pts`;
+      $("wpiMaeValue").classList.toggle("better", selected.mae < baseline.mae);
+      $("wpiBaselineMaeValue").textContent = `${baseline.mae} pts`;
+      $("wpiSpanValue").textContent = `${data.observed_from} → ${data.observed_through}`;
 
-async function drawSeries(q, predictResp) {
-  try {
-    const r = await fetch(seriesEndpoint(q));
-    if (!r.ok) throw new Error("series endpoint failed");
-    
-    const hist = await r.json();
-    const labels = (hist.dates || []).slice();
-    const prices = (hist.prices || []).slice();
+      lastWpiExport = { crop: data.crop, period: period.value, rows };
 
-    let predictedDates = hist.predicted?.dates || [];
-    let predictedPrices = hist.predicted?.prices || [];
+      actualHeader.hidden = !replay;
+      $("wpiRows").replaceChildren(...rows.map(item => {
+        const row = document.createElement("tr");
+        const monthCell = row.insertCell();
+        monthCell.textContent = item.month;
+        for (const value of [item.estimate, item.baseline, ...(replay ? [item.actual] : [])]) {
+          const cell = row.insertCell();
+          cell.className = "num";
+          cell.textContent = Number(value).toFixed(2);
+        }
+        return row;
+      }));
+      results.hidden = false;
 
-    // Fallback to single prediction if no series
-    if (predictedPrices.length === 0 && predictResp?.predicted_next_price !== undefined) {
-      const nextDate = nextDateFrom(labels);
-      predictedDates = [nextDate];
-      predictedPrices = [predictResp.predicted_next_price];
-    }
-
-    // Build chart data
-    const fullLabels = labels.concat(predictedDates);
-    const histData = prices.slice();
-    const predData = new Array(Math.max(0, histData.length)).fill(null).concat(predictedPrices);
-
-    // Store data for export
-    chartData = {
-      labels: fullLabels,
-      historical: histData.concat(new Array(predictedPrices.length).fill(null)),
-      predicted: predData
-    };
-
-    // Update chart
-    chart.data.labels = fullLabels;
-    chart.data.datasets[0].data = chartData.historical;
-    chart.data.datasets[1].data = chartData.predicted;
-    updateGradients();
-    chart.update();
-
-    // Update UI cards
-    updatePriceCards(prices, predictedPrices, predictResp);
-    updatePeakMonth(fullLabels, prices, predictedPrices);
-    updateMarketLabel(q);
-    calculateStatistics(prices, predictedPrices);
-
-    if (labels.length === 0) {
-      chartNote.textContent = "⚠️ Limited historical data - showing prediction only.";
-    }
-  } catch (e) {
-    console.error("drawSeries error:", e);
-    // Fallback rendering
-    if (predictResp?.predicted_next_price !== undefined) {
-      const d = new Date().toISOString().slice(0, 10);
-      chart.data.labels = [d];
-      chart.data.datasets[0].data = [null];
-      chart.data.datasets[1].data = [predictResp.predicted_next_price];
-      chart.update();
-
-      currentPriceEl.textContent = "—";
-      predictedPriceEl.textContent = `₹${Number(predictResp.predicted_next_price).toLocaleString("en-IN")}`;
-      chartNote.textContent = "⚠️ Historical data unavailable.";
-      // set chartData so export works
-      chartData = {
-        labels: [d],
-        historical: [null],
-        predicted: [predictResp.predicted_next_price]
-      };
-    } else {
-      toast("Could not render chart data.", true);
-    }
-  }
-}
-
-/* Update price display cards */
-function updatePriceCards(prices, predictedPrices, predictResp) {
-  const lastHist = prices.length ? prices[prices.length - 1] : undefined;
-  
-  if (lastHist !== undefined) {
-    currentPriceEl.textContent = `₹${Number(lastHist).toLocaleString("en-IN")}`;
-  } else {
-    currentPriceEl.textContent = "—";
-  }
-
-  const lastPred = predictedPrices.length ? 
-    predictedPrices[predictedPrices.length - 1] : 
-    predictResp?.predicted_next_price;
-
-  if (lastPred !== undefined) {
-    predictedPriceEl.textContent = `₹${Number(lastPred).toLocaleString("en-IN")}`;
-    
-    if (lastHist !== undefined && Number(lastHist) > 0) {
-      const pct = ((Number(lastPred) - Number(lastHist)) / Number(lastHist)) * 100;
-      const sign = pct >= 0 ? "+" : "";
-      predictedPctEl.textContent = `${sign}${pct.toFixed(1)}%`;
-      predictedPctEl.style.color = pct >= 0 ? "#7ee7b1" : "#ffb3b3";
-    } else {
-      predictedPctEl.textContent = "";
-    }
-  } else {
-    predictedPriceEl.textContent = "—";
-    predictedPctEl.textContent = "";
-  }
-}
-
-/* Update peak month display */
-function updatePeakMonth(fullLabels, prices, predictedPrices) {
-  const combinedValues = (prices || []).concat(predictedPrices);
-  
-  if (combinedValues.length) {
-    let maxIdx = 0;
-    for (let i = 1; i < combinedValues.length; i++) {
-      if (Number(combinedValues[i]) > Number(combinedValues[maxIdx])) {
-        maxIdx = i;
+      if (typeof Chart !== "undefined") {
+        wpiChart?.destroy();
+        const datasets = [
+          {
+            label: "Estimated WPI",
+            data: rows.map(row => row.estimate),
+            borderColor: "#60a5fa",
+            backgroundColor: "rgba(96, 165, 250, 0.14)",
+            borderDash: [6, 4],
+            borderWidth: 2.5,
+            tension: 0.25,
+            pointRadius: 3.5
+          }
+        ];
+        if (data.method !== "last_value") {
+          datasets.push({
+            label: "Last-value baseline",
+            data: rows.map(row => row.baseline),
+            borderColor: "#94a3b8",
+            borderDash: [2, 4],
+            borderWidth: 1.8,
+            tension: 0,
+            pointRadius: 2
+          });
+        }
+        if (replay) {
+          datasets.unshift({
+            label: "Observed WPI",
+            data: rows.map(row => row.actual),
+            borderColor: "#37d484",
+            backgroundColor: "rgba(55, 212, 132, 0.14)",
+            borderWidth: 2.5,
+            tension: 0.25,
+            pointRadius: 3.5
+          });
+        }
+        wpiChart = new Chart(canvas, {
+          type: "line",
+          data: { labels: rows.map(row => row.month), datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: { labels: { color: "#cbd6d1", usePointStyle: true, padding: 16 } },
+              tooltip: {
+                backgroundColor: "rgba(13, 17, 15, 0.95)",
+                titleColor: "#ecf3ef",
+                bodyColor: "#cbd6d1",
+                borderColor: "rgba(255,255,255,0.14)",
+                borderWidth: 1,
+                padding: 10
+              }
+            },
+            scales: {
+              x: {
+                ticks: { color: "#93a19d" },
+                grid: { color: "rgba(255, 255, 255, 0.05)" }
+              },
+              y: {
+                ticks: { color: "#93a19d" },
+                grid: { color: "rgba(255, 255, 255, 0.06)" },
+                title: { display: true, text: "WPI points", color: "#93a19d" }
+              }
+            }
+          }
+        });
       }
+    } catch (error) {
+      status.classList.add("error");
+      status.textContent = error.message;
+    } finally {
+      button.disabled = crop.disabled = period.disabled = false;
     }
-    const peakLabel = fullLabels[maxIdx] || "—";
-    peakMonthEl.textContent = formatMonth(peakLabel);
-  } else {
-    peakMonthEl.textContent = "—";
   }
+
+  crop.addEventListener("change", loadForecast);
+  period.addEventListener("change", loadForecast);
+  form.addEventListener("submit", event => {
+    event.preventDefault();
+    loadForecast();
+  });
+  get("/wpi/crops").then(data => {
+    crop.replaceChildren(...data.crops.map(name => new Option(name, name)));
+    crop.value = data.crops.includes("Wheat") ? "Wheat" : data.crops[0];
+    loadForecast();
+  }).catch(error => {
+    status.classList.add("error");
+    status.textContent = error.message;
+  });
 }
 
-/* Update market label */
-function updateMarketLabel(q) {
-  marketLabel.textContent = `${q.market} • ${q.state}`;
+function isMobileLayout() {
+  return window.innerWidth <= 995;
 }
 
-/* Calculate and display statistics */
-function calculateStatistics(prices, predicted) {
-  if (!prices || prices.length < 2) {
-    quickStats.classList.add("hide");
+function closeMobileSidebar() {
+  $("sidebar").classList.remove("open");
+  $("sidebarBackdrop").classList.remove("active");
+  if (isMobileLayout()) $("menuToggle").setAttribute("aria-expanded", "false");
+}
+
+function toggleSidebar() {
+  if (isMobileLayout()) {
+    const isOpen = $("sidebar").classList.toggle("open");
+    $("sidebarBackdrop").classList.toggle("active", isOpen);
+    $("menuToggle").setAttribute("aria-expanded", String(isOpen));
     return;
   }
-
-  // Calculate volatility (coefficient of variation)
-  const mean = prices.reduce((a, b) => a + b, 0) / prices.length;
-  const variance = prices.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / prices.length;
-  const stdDev = Math.sqrt(variance);
-  const cv = (stdDev / mean) * 100;
-
-  $("volatility").textContent = cv < 10 ? "Low" : cv < 20 ? "Moderate" : "High";
-
-  // Calculate trend
-  const firstHalf = prices.slice(0, Math.floor(prices.length / 2));
-  const secondHalf = prices.slice(Math.floor(prices.length / 2));
-  const avgFirst = firstHalf.reduce((a, b) => a + b, 0) / firstHalf.length;
-  const avgSecond = secondHalf.reduce((a, b) => a + b, 0) / secondHalf.length;
-  const trendPct = ((avgSecond - avgFirst) / avgFirst) * 100;
-
-  $("trend").textContent = trendPct > 5 ? "📈 Upward" : trendPct < -5 ? "📉 Downward" : "➡️ Stable";
-  $("trend").style.color = trendPct > 5 ? "#7ee7b1" : trendPct < -5 ? "#ffb3b3" : "#95a0a0";
-
-  // Average change
-  let totalChange = 0;
-  for (let i = 1; i < prices.length; i++) {
-    totalChange += Math.abs(prices[i] - prices[i - 1]);
+  const collapsed = $("sidebar").classList.toggle("collapsed");
+  for (const selector of [".topbar", ".view-bar", ".main-grid", ".footer"]) {
+    document.querySelector(selector)?.classList.toggle("sidebar-collapsed", collapsed);
   }
-  const avgChange = totalChange / (prices.length - 1);
-  $("avgChange").textContent = `₹${avgChange.toFixed(0)}`;
-
-  quickStats.classList.remove("hide");
+  $("menuToggle").setAttribute("aria-expanded", String(!collapsed));
+  setTimeout(() => {
+    chart?.resize();
+    wpiChart?.resize();
+  }, 300);
 }
 
-/* Utility functions */
-function nextDateFrom(labels) {
-  if (!labels || labels.length === 0) {
-    return new Date().toISOString().slice(0, 10);
-  }
-  
-  const last = labels[labels.length - 1];
-  if (/^\d{4}-\d{2}-\d{2}$/.test(last)) {
-    const d = new Date(last);
-    d.setMonth(d.getMonth() + 1);
-    return d.toISOString().slice(0, 10);
-  }
-  
-  return new Date().toISOString().slice(0, 10);
+function setupViewTabs() {
+  const tabs = document.querySelectorAll(".view-tab");
+  const sections = document.querySelectorAll("[data-section]");
+  tabs.forEach(tab => {
+    tab.addEventListener("click", () => {
+      const view = tab.dataset.view;
+      tabs.forEach(item => {
+        const active = item === tab;
+        item.classList.toggle("active", active);
+        item.setAttribute("aria-selected", String(active));
+      });
+      sections.forEach(section => {
+        const match = view === "all" || section.dataset.section === view;
+        section.classList.toggle("hide", !match);
+      });
+      chart?.resize();
+      wpiChart?.resize();
+    });
+  });
 }
 
-function formatMonth(label) {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(label)) {
-    const d = new Date(label);
-    return d.toLocaleString("en-US", { month: "long", year: "numeric" });
-  }
-  return label;
-}
+document.addEventListener("DOMContentLoaded", () => {
+  setupChart();
+  setupWpi();
+  setupViewTabs();
 
-function clearCards() {
-  currentPriceEl.textContent = "—";
-  predictedPriceEl.textContent = "—";
-  predictedPctEl.textContent = "";
-  peakMonthEl.textContent = "—";
-  cropName.textContent = "—";
-  cropDesc.textContent = "Select a crop to see information.";
-  cropImg.src = "";
-  confidenceBadge.innerHTML = '<span class="badge-icon">🎯</span><span>— Confidence</span>';
-  metaWindow.textContent = "—";
-  metaUsed.textContent = "—";
-  metaPadded.textContent = "—";
-  resultBox.classList.add("hide");
-  chartNote.textContent = "";
-}
+  selects.forEach((select, index) => select.addEventListener("change", () => changeSelection(index)));
+  $("predictBtn").addEventListener("click", loadEstimate);
+  $("sampleBtn").addEventListener("click", loadSampleMarket);
+  $("historicalReplay").addEventListener("change", () => {
+    historyRevision++;
+    $("loading").classList.add("hide");
+    $("predictBtn").disabled = false;
+    resetEstimateDisplay();
+    notify("");
+  });
+  $("clearBtn").addEventListener("click", () => {
+    selects[0].value = "";
+    changeSelection(0);
+    showToast("Market selection cleared.");
+  });
+  $("exportBtn").addEventListener("click", exportHistory);
+  $("wpiExportBtn").addEventListener("click", exportWpi);
+  $("fullscreenBtn").addEventListener("click", async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.querySelector(".chart-panel").requestFullscreen();
+    } catch {
+      showToast("Fullscreen unavailable in this browser.", true);
+    }
+  });
+
+  $("menuToggle").addEventListener("click", toggleSidebar);
+  $("sidebarClose").addEventListener("click", closeMobileSidebar);
+  $("sidebarBackdrop").addEventListener("click", closeMobileSidebar);
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") closeMobileSidebar();
+  });
+
+  get("/health").then(data => {
+    $("apiStatus").textContent = data.ok ? "API: Online" : "No market data loaded";
+    $("apiStatusDot").classList.add(data.ok ? "online" : "offline");
+    if (data.ok && !data.forecast_available && data.historical_replay_available) {
+      $("historicalReplay").checked = true;
+      $("apiStatus").textContent = `API: Online (replay · latest ${data.latest_date})`;
+    }
+  }).catch(() => {
+    $("apiStatus").textContent = "Market API unavailable";
+    $("apiStatusDot").classList.add("offline");
+  });
+
+  futureCropJson("/crops.json").then(data => {
+    crops = data;
+    showCrop();
+  }).catch(() => {});
+
+  changeSelection(-1);
+});

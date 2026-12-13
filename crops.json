@@ -2,7 +2,6 @@
   "Beans": {
     "name": "Beans",
     "icon": "🫘",
-    "image": "beans.jpg",
     "desc": "Nutrient-rich vegetable crop with steady demand. Grows well in warm climates.",
     "requirements": {
       "temp": "18-30°C",
@@ -26,7 +25,6 @@
   "Bottle Gourd": {
     "name": "Bottle Gourd (Lauki)",
     "icon": "🥒",
-    "image": "bottlegourd.jpg",
     "desc": "Popular summer vegetable with high consumer demand and strong market supply.",
     "requirements": {
       "temp": "20-30°C",
@@ -50,7 +48,7 @@
   "Cabbage": {
     "name": "Cabbage",
     "icon": "🥬",
-    "image": "cabbage.jpg",
+    "image": "cabbage.jpeg",
     "desc": "Cool-season leafy vegetable that yields well in winter climates.",
     "requirements": {
       "temp": "12-25°C",
@@ -62,7 +60,7 @@
   "Capsicum": {
     "name": "Capsicum (Bell Pepper)",
     "icon": "🫑",
-    "image": "capsicum.jpg",
+    "image": "capsicum.webp",
     "desc": "High-value vegetable cultivated widely, especially near urban markets.",
     "requirements": {
       "temp": "18-30°C",
@@ -74,7 +72,7 @@
   "Carrot": {
     "name": "Carrot",
     "icon": "🥕",
-    "image": "carrot.jpg",
+    "image": "carrot.webp",
     "desc": "Root vegetable rich in nutrition, mainly cultivated in cool seasons.",
     "requirements": {
       "temp": "10-25°C",
@@ -158,7 +156,7 @@
   "Tinda": {
     "name": "Tinda (Indian Round Gourd)",
     "icon": "🍈",
-    "image": "tinda.jpg",
+    "image": "tinda.png",
     "desc": "Popular summer vegetable grown mainly in North India.",
     "requirements": {
       "temp": "20-30°C",
@@ -410,7 +408,7 @@
   "mothbeans": {
     "name": "Moth Beans",
     "icon": "🫘",
-    "image": "mothbeans.jpg",
+    "image": "mothbeans.jpeg",
     "desc": "Hardy legume adapted to arid and semi-arid conditions.",
     "requirements": {
       "temp": "25-35°C",
